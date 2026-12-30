@@ -28,7 +28,7 @@ If Skyblocker, SkyOcean, Enhanced Storage or Skysoft already shows a storage pre
 
 ## Settings
 
-Type `/storagehint config` to open the settings screen, which shows a sample preview of your choices. With [Mod Menu](https://modrinth.com/mod/modmenu) installed, you can also open it from the mod list. The settings are saved in `config/storagehint/config.json`.
+Type `/storagehint config` to open the settings screen, which shows a sample preview of your choices. With [Mod Menu](https://modrinth.com/mod/modmenu) installed, you can also open it from the mod list. The settings are saved in `config/storagehint/config.json`. If the mod cannot read that file, it uses the default settings and keeps a copy of the file as `config.json.bak`.
 
 - **Preview style:** a grid like the real page, or a compact row of icons.
 - **Item names:** list one item per row with its name in compact view.

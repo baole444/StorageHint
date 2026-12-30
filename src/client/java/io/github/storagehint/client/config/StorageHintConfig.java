@@ -2,12 +2,14 @@ package io.github.storagehint.client.config;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import org.jspecify.annotations.Nullable;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.function.Predicate;
 
 /**
@@ -42,10 +44,18 @@ public record StorageHintConfig(
             "SK*BLOCK*"
     );
 
+    /**
+     * The version of the file layout. It only increases when older files need converting, not with every new setting.
+     * A file without a version has the layout of version 1.
+     */
+    private static final int FormatVersion = 1;
+    private static final String VersionKey = "version";
     private static final Gson Json = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
 
     /**
      * Reads settings from a file. Missing or invalid values take their default.
+     * <p>
+     * A file that cannot be read is copied to a file of the same name ending in {@code .bak}, replacing any earlier copy.
      * @param file the file to read
      * @return the settings, or {@link #Default} if the file does not exist
      * @throws IOException if the file cannot be read or is not valid JSON
@@ -56,8 +66,8 @@ public record StorageHintConfig(
         try {
             StorageHintConfig config = Json.fromJson(Files.readString(file), StorageHintConfig.class);
             return config == null ? Default : config.withDefaults();
-        } catch (JsonParseException e) {
-            throw new IOException("Invalid config file " + file, e);
+        } catch (IOException | JsonParseException e) {
+            throw backUp(file, e);
         }
     }
 
@@ -68,7 +78,10 @@ public record StorageHintConfig(
      */
     public void save(Path file) throws IOException {
         Files.createDirectories(file.getParent());
-        Files.writeString(file, Json.toJson(this));
+        JsonObject content = new JsonObject();
+        content.addProperty(VersionKey, FormatVersion);
+        Json.toJsonTree(this).getAsJsonObject().entrySet().forEach(setting -> content.add(setting.getKey(), setting.getValue()));
+        Files.writeString(file, Json.toJson(content));
     }
 
     /**
@@ -96,6 +109,22 @@ public record StorageHintConfig(
      */
     public StorageHintConfig withItemNames(boolean itemNames) {
         return new StorageHintConfig(previewStyle, viewAll, itemNames, storageTitle, enderChestTitle, backpackTitle, profileIdPrefix, sidebarTitle);
+    }
+
+    /**
+     * Copies an unreadable file, so that the next save does not destroy the player's settings.
+     * @return the error to report, which tells whether the copy was made
+     */
+    private static IOException backUp(Path file, Exception cause) {
+        Path copy = file.resolveSibling(file.getFileName() + ".bak");
+        try {
+            Files.copy(file, copy, StandardCopyOption.REPLACE_EXISTING);
+            return new IOException(String.format("Invalid config file %s , copied to %s", file, copy.getFileName()), cause);
+        } catch (IOException e) {
+            IOException failure = new IOException("Invalid config file " + file + ", which could not be copied", cause);
+            failure.addSuppressed(e);
+            return failure;
+        }
     }
 
     private StorageHintConfig withDefaults() {
