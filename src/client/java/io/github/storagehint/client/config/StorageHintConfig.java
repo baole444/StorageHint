@@ -12,14 +12,14 @@ import java.util.function.Predicate;
 
 /**
  * The player's settings.
- *
- * @param previewStyle    how previews are drawn
- * @param viewAll         whether the compact preview shows as many rows as fit on the screen
- * @param itemNames       whether the compact preview lists one item per row, with its name
- * @param storageTitle    title template of the menu that lists all pages
+ * @param previewStyle how previews are drawn
+ * @param viewAll whether the compact preview shows as many rows as fit on the screen
+ * @param itemNames whether the compact preview lists one item per row, with its name
+ * @param storageTitle title template of the menu that lists all pages
  * @param enderChestTitle title template of an ender chest page
- * @param backpackTitle   title template of a backpack
+ * @param backpackTitle title template of a backpack
  * @param profileIdPrefix text that comes before the profile ID in chat
+ * @param sidebarTitle title template of the sidebar that shows while playing SkyBlock
  */
 public record StorageHintConfig(
         PreviewStyle previewStyle,
@@ -28,7 +28,8 @@ public record StorageHintConfig(
         String storageTitle,
         String enderChestTitle,
         String backpackTitle,
-        String profileIdPrefix
+        String profileIdPrefix,
+        String sidebarTitle
 ) {
     public static final StorageHintConfig Default = new StorageHintConfig(
             PreviewStyle.Grid,
@@ -37,14 +38,14 @@ public record StorageHintConfig(
             "Storage",
             "Ender Chest ({page}/*)",
             "*Backpack (Slot #{page})",
-            "Profile ID:"
+            "Profile ID:",
+            "SK*BLOCK*"
     );
 
     private static final Gson Json = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
 
     /**
      * Reads settings from a file. Missing or invalid values take their default.
-     *
      * @param file the file to read
      * @return the settings, or {@link #Default} if the file does not exist
      * @throws IOException if the file cannot be read or is not valid JSON
@@ -62,7 +63,6 @@ public record StorageHintConfig(
 
     /**
      * Writes these settings to a file, creating its folder if needed.
-     *
      * @param file the file to write
      * @throws IOException if the file cannot be written
      */
@@ -79,7 +79,8 @@ public record StorageHintConfig(
                 validOr(storageTitle, TitleTemplate::isPlainTemplate, Default.storageTitle),
                 validOr(enderChestTitle, TitleTemplate::isPageTemplate, Default.enderChestTitle),
                 validOr(backpackTitle, TitleTemplate::isPageTemplate, Default.backpackTitle),
-                validOr(profileIdPrefix, prefix -> !prefix.isBlank(), Default.profileIdPrefix)
+                validOr(profileIdPrefix, prefix -> !prefix.isBlank(), Default.profileIdPrefix),
+                validOr(sidebarTitle, TitleTemplate::isPlainTemplate, Default.sidebarTitle)
         );
     }
 

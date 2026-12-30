@@ -20,7 +20,7 @@ import java.util.function.BooleanSupplier;
  * Recognises SkyBlock storage menus by their title and reads what they contain.
  */
 public final class StorageMenus {
-    private final BooleanSupplier onHypixel;
+    private final BooleanSupplier inSkyBlock;
 
     private TitleTemplate storage;
     private TitleTemplate enderChest;
@@ -28,18 +28,16 @@ public final class StorageMenus {
 
     /**
      * Creates a recogniser.
-     *
-     * @param config    supplies the menu titles
-     * @param onHypixel whether the player is connected to Hypixel
+     * @param config supplies the menu titles
+     * @param inSkyBlock whether the player is playing SkyBlock; no menu is recognised otherwise
      */
-    public StorageMenus(StorageHintConfig config, BooleanSupplier onHypixel) {
-        this.onHypixel = onHypixel;
+    public StorageMenus(StorageHintConfig config, BooleanSupplier inSkyBlock) {
+        this.inSkyBlock = inSkyBlock;
         titles(config);
     }
 
     /**
      * Changes the menu titles.
-     *
      * @param config supplies the menu titles
      */
     public void titles(StorageHintConfig config) {
@@ -50,7 +48,6 @@ public final class StorageMenus {
 
     /**
      * Returns the text of a component without any formatting codes.
-     *
      * @param text the component
      * @return the plain text, without surrounding spaces
      */
@@ -60,48 +57,40 @@ public final class StorageMenus {
 
     /**
      * Tests for the menu that lists every page.
-     *
      * @param screen the screen
      * @return whether the screen is the storage menu
      */
     public boolean isStorage(Screen screen) {
-        return screen instanceof ContainerScreen && onHypixel.getAsBoolean() && storage.matches(plain(screen.getTitle()));
+        return screen instanceof ContainerScreen && inSkyBlock.getAsBoolean() && storage.matches(plain(screen.getTitle()));
     }
 
     /**
      * Finds the page that a screen shows.
-     *
      * @param screen the screen
      * @return the page, or {@code null} if the screen does not show one
      */
     public @Nullable StoragePage page(Screen screen) {
-        if (!(screen instanceof ContainerScreen) || !onHypixel.getAsBoolean()) return null;
-
+        if (!(screen instanceof ContainerScreen) || !inSkyBlock.getAsBoolean()) return null;
         String title = plain(screen.getTitle());
         OptionalInt number = enderChest.page(title);
         if (number.isPresent()) return StoragePage.of(StoragePage.Kind.EnderChest, number.getAsInt());
-
         number = backpack.page(title);
         return number.isPresent() ? StoragePage.of(StoragePage.Kind.Backpack, number.getAsInt()) : null;
     }
 
     /**
      * Updates the store from a menu that is closing.
-     *
      * @param screen the closing screen
-     * @param store  the store to update
+     * @param store the store to update
      */
     public void capture(Screen screen, SnapshotStore store) {
         if (!(screen instanceof ContainerScreen container)) return;
-
         Container slots = container.getMenu().getContainer();
         if (!isLoaded(slots)) return;
-
         if (isStorage(screen)) {
             removeMissingBackpacks(slots, store);
             return;
         }
-
         StoragePage page = page(screen);
         List<ItemStack> items = pageItems(slots);
         if (page != null && !items.isEmpty()) store.put(page, new PageSnapshot(items));
@@ -109,8 +98,7 @@ public final class StorageMenus {
 
     /**
      * Tests whether the storage menu marks a page as one the player does not have.
-     *
-     * @param page  the page
+     * @param page the page
      * @param shown the item the storage menu shows for it
      * @return whether the page is locked or its backpack slot is empty
      */
@@ -128,14 +116,12 @@ public final class StorageMenus {
         for (int slot = 0; slot < Math.min(PageSnapshot.Columns, slots.getContainerSize()); slot++) {
             if (!slots.getItem(slot).isEmpty()) return true;
         }
-
         return false;
     }
 
     private static List<ItemStack> pageItems(Container slots) {
         List<ItemStack> items = new ArrayList<>();
         for (int slot = PageSnapshot.Columns; slot < slots.getContainerSize(); slot++) items.add(slots.getItem(slot));
-
         return items;
     }
 

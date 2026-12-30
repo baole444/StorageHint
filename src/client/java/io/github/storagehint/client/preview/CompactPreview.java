@@ -41,12 +41,11 @@ public final class CompactPreview implements Preview {
 
     /**
      * Creates a preview.
-     *
-     * @param snapshot  the page contents
-     * @param font      the font used for names and counts
-     * @param config    the player's settings
+     * @param snapshot the page contents
+     * @param font the font used for names and counts
+     * @param config the player's settings
      * @param maxHeight the height the preview may take, which limits how many rows show
-     * @param firstRow  the first row to show when scrolling
+     * @param firstRow the first row to show when scrolling
      */
     public CompactPreview(PageSnapshot snapshot, Font font, StorageHintConfig config, int maxHeight, int firstRow) {
         boolean names = config.itemNames();
@@ -54,7 +53,6 @@ public final class CompactPreview implements Preview {
         this.labels = entries.stream().map(entry -> label(entry, names)).toList();
         this.widths = labels.stream().map(label -> width(font, label)).toList();
         this.layout = CompactLayout.of(widths, EntryGap, names ? 0 : MaxWidth);
-
         int fitting = Math.max(1, (maxHeight - Margin * 2) / SlotSize);
         int wanted = config.viewAll() ? layout.rows().size() : names ? VisibleNameRows : VisibleIconRows;
         this.shownRows = Math.min(layout.rows().size(), Math.min(wanted, fitting));
@@ -69,7 +67,6 @@ public final class CompactPreview implements Preview {
     @Override
     public int getWidth(Font font) {
         if (entries.isEmpty()) return font.width(EmptyText);
-
         return isScrollable() ? layout.width() + EntryGap + ScrollbarWidth : layout.width();
     }
 
@@ -79,11 +76,9 @@ public final class CompactPreview implements Preview {
             graphics.text(font, EmptyText, x, y, TextColour);
             return;
         }
-
         for (int row = 0; row < shownRows; row++) {
             extractRow(font, layout.rows().get(firstRow + row), x, y + Margin + row * SlotSize, graphics);
         }
-
         if (isScrollable()) extractScrollbar(x + layout.width() + EntryGap, y + Margin, graphics);
     }
 
@@ -102,14 +97,12 @@ public final class CompactPreview implements Preview {
         int track = shownRows * SlotSize;
         int top = y + track * firstRow / layout.rows().size();
         int bottom = y + track * (firstRow + shownRows) / layout.rows().size();
-
         graphics.fill(x, y, x + ScrollbarWidth, y + track, TrackColour);
         graphics.fill(x, top, x + ScrollbarWidth, bottom, ThumbColour);
     }
 
     /**
      * Tests whether some rows are hidden.
-     *
      * @return whether scrolling shows other rows
      */
     public boolean isScrollable() {
@@ -124,7 +117,6 @@ public final class CompactPreview implements Preview {
     private static Component label(PageSnapshot.Entry entry, boolean named) {
         String count = entry.count() == 1 ? "" : "x" + entry.count();
         if (!named) return Component.literal(count);
-
         MutableComponent label = Component.empty().append(entry.stack().getStyledHoverName());
         return count.isEmpty() ? label : label.append(" " + count);
     }

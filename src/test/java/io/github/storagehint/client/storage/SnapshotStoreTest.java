@@ -3,6 +3,7 @@ package io.github.storagehint.client.storage;
 import com.google.gson.JsonObject;
 import com.mojang.serialization.JsonOps;
 import io.github.storagehint.client.storage.StoragePage.Kind;
+import net.minecraft.ChatFormatting;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponentInitializers;
@@ -10,10 +11,12 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.data.registries.VanillaRegistries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.ItemLore;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -197,6 +200,47 @@ class SnapshotStoreTest {
         Files.writeString(files().getFirst(), "damaged");
 
         assertNull(load(ProfileA));
+    }
+
+    @Test
+    @DisplayName("Page of long item descriptions survives a restart")
+    void largePage() {
+        MutableComponent line = Component.empty();
+        for (int part = 0; part < 6; part++) line.append(Component.literal("Part " + part).withStyle(ChatFormatting.GRAY));
+
+        ItemStack described = stack(Items.DIAMOND_SWORD, 1);
+        described.set(DataComponents.LORE, new ItemLore(Collections.nCopies(40, line)));
+        save(ProfileA, page(Collections.nCopies(45, described).toArray(ItemStack[]::new)));
+
+        PageSnapshot loaded = load(ProfileA);
+        assertNotNull(loaded);
+        assertTrue(ItemStack.matches(described, loaded.items.getLast()));
+    }
+
+    @Test
+    @DisplayName("Oversized stack is saved as the largest valid one")
+    void oversizedStack() {
+        ItemStack named = stack(Items.DIAMOND, 1000);
+        named.set(DataComponents.CUSTOM_NAME, Component.literal("Flawless Gem"));
+        save(ProfileA, page(named, stack(Items.STICK, 1)));
+
+        PageSnapshot loaded = load(ProfileA);
+        assertNotNull(loaded);
+        assertTrue(ItemStack.matches(named.copyWithCount(99), loaded.items.get(0)), "name is kept");
+        assertTrue(loaded.items.get(1).is(Items.STICK));
+    }
+
+    @Test
+    @DisplayName("Invalid item keeps its type and the rest of the page")
+    void invalidItem() {
+        ItemStack invalid = stack(Items.DIAMOND, 5);
+        invalid.set(DataComponents.MAX_STACK_SIZE, 1000);
+        save(ProfileA, page(invalid, stack(Items.STICK, 1)));
+
+        PageSnapshot loaded = load(ProfileA);
+        assertNotNull(loaded);
+        assertTrue(ItemStack.matches(stack(Items.DIAMOND, 5), loaded.items.get(0)));
+        assertTrue(loaded.items.get(1).is(Items.STICK));
     }
 
     @Test

@@ -9,7 +9,6 @@ import net.minecraft.world.item.ItemStack;
 
 /**
  * Draws every slot of a page, laid out as in the real page.
- *
  * @param snapshot the page contents
  */
 public record GridPreview(PageSnapshot snapshot) implements Preview {
@@ -31,7 +30,6 @@ public record GridPreview(PageSnapshot snapshot) implements Preview {
             int slotX = x + slot % PageSnapshot.Columns * SlotSize;
             int slotY = y + Margin + slot / PageSnapshot.Columns * SlotSize;
             ItemStack stack = snapshot.items.get(slot);
-
             graphics.blitSprite(RenderPipelines.GUI_TEXTURED, SlotSprite, slotX, slotY, SlotSize, SlotSize);
             graphics.item(stack, slotX + 1, slotY + 1);
             graphics.itemDecorations(font, stack, slotX + 1, slotY + 1);

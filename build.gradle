@@ -20,6 +20,29 @@ repositories {
 			includeGroup 'com.terraformersmc'
 		}
 	}
+	exclusiveContent {
+		forRepository {
+			maven {
+				name = 'Hypixel'
+				url = 'https://repo.hypixel.net/repository/Hypixel/'
+			}
+		}
+		filter {
+			includeGroup 'net.hypixel'
+		}
+	}
+	// Only used to try the mod together with the Hypixel Mod API.
+	exclusiveContent {
+		forRepository {
+			maven {
+				name = 'Modrinth'
+				url = 'https://api.modrinth.com/maven'
+			}
+		}
+		filter {
+			includeGroup 'maven.modrinth'
+		}
+	}
 }
 
 loom {
@@ -46,11 +69,19 @@ dependencies {
 		transitive = false
 	}
 
+	// Optional at runtime: names the current game, which the sidebar title does otherwise.
+	compileOnly("net.hypixel:mod-api:${project.hypixel_mod_api_version}") {
+		transitive = false
+	}
+	if (project.hasProperty("mockModApi")) {
+		clientRuntimeOnly "maven.modrinth:hypixel-mod-api:${project.hypixel_mod_api_version}+build.1+mc26.1"
+	}
+
 	testImplementation "net.fabricmc:fabric-loader-junit:${project.loader_version}"
 }
 
 // A local server that imitates the SkyBlock storage menus. It is for development only and is not part of the mod's jar.
-// Start runMockServer first, then runMockClient.
+// Start runMockServer first, then runMockClient. Add -PmockModApi to runMockClient to install the Hypixel Mod API.
 sourceSets {
 	mockServer {
 		compileClasspath += main.compileClasspath

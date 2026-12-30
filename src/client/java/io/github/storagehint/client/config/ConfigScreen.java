@@ -46,6 +46,7 @@ public final class ConfigScreen extends Screen {
     private EditBox enderChestTitle;
     private EditBox backpackTitle;
     private EditBox profileIdPrefix;
+    private EditBox sidebarTitle;
     private Button done;
     private ScrollableLayout contents;
     private SamplePreview sample;
@@ -53,7 +54,6 @@ public final class ConfigScreen extends Screen {
 
     /**
      * Creates the screen.
-     *
      * @param parent the screen to return to, or {@code null} to return to the game
      */
     public ConfigScreen(@Nullable Screen parent) {
@@ -79,6 +79,7 @@ public final class ConfigScreen extends Screen {
         enderChestTitle = textField("ender_chest_title", "page_title.tooltip", draft.enderChestTitle());
         backpackTitle = textField("backpack_title", "page_title.tooltip", draft.backpackTitle());
         profileIdPrefix = textField("profile_id_prefix", "profile_id_prefix.tooltip", draft.profileIdPrefix());
+        sidebarTitle = textField("sidebar_title", "sidebar_title.tooltip", draft.sidebarTitle());
 
         LinearLayout rows = LinearLayout.vertical().spacing(Spacing);
         addSection(rows, "section.preview");
@@ -92,6 +93,7 @@ public final class ConfigScreen extends Screen {
         addRow(rows, "ender_chest_title", enderChestTitle);
         addRow(rows, "backpack_title", backpackTitle);
         addRow(rows, "profile_id_prefix", profileIdPrefix);
+        addRow(rows, "sidebar_title", sidebarTitle);
 
         contents = new ScrollableLayout(minecraft, rows, layout.getContentHeight());
         contents.setScrollbarSpacing(ScrollbarSpace);
@@ -116,7 +118,6 @@ public final class ConfigScreen extends Screen {
             arrange();
             return;
         }
-
         draft = edited();
         rebuildWidgets();
     }
@@ -133,14 +134,15 @@ public final class ConfigScreen extends Screen {
         minecraft.gui.setScreen(parent);
     }
 
+    /**
+     * Arrange items.
+     * @apiNote The content must be arranged first for the height
+     */
     private void arrange() {
         if (!wide) sample.fit(layout.getContentHeight());
-
-        // The scroll area takes its height from its contents, so they must be arranged first.
         contents.arrangeElements();
         contents.setMaxHeight(layout.getContentHeight());
         if (wide) sample.fill(SampleWidth, contents.getHeight());
-
         layout.arrangeElements();
     }
 
@@ -166,7 +168,8 @@ public final class ConfigScreen extends Screen {
                 storageTitle.getValue().strip(),
                 enderChestTitle.getValue().strip(),
                 backpackTitle.getValue().strip(),
-                profileIdPrefix.getValue().strip()
+                profileIdPrefix.getValue().strip(),
+                sidebarTitle.getValue().strip()
         );
     }
 
@@ -175,6 +178,7 @@ public final class ConfigScreen extends Screen {
         valid &= check(enderChestTitle, TitleTemplate::isPageTemplate);
         valid &= check(backpackTitle, TitleTemplate::isPageTemplate);
         valid &= check(profileIdPrefix, prefix -> !prefix.isBlank());
+        valid &= check(sidebarTitle, TitleTemplate::isPlainTemplate);
         done.active = valid;
     }
 

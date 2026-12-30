@@ -17,9 +17,11 @@
 	"storagehint.config.ender_chest_title": "Ender chest title",
 	"storagehint.config.backpack_title": "Backpack title",
 	"storagehint.config.profile_id_prefix": "Profile ID message",
-	"storagehint.config.storage_title.tooltip": "Title of the menu that lists every page. Use * for any text.",
-	"storagehint.config.page_title.tooltip": "Use {page} once for the page number, and * for any text.",
+	"storagehint.config.sidebar_title": "Sidebar title",
+	"storagehint.config.storage_title.tooltip": "Title of the menu that lists every page. Use * for any text, up to 3 times.",
+	"storagehint.config.page_title.tooltip": "Use {page} once for the page number, and * for any text, up to 3 times.",
 	"storagehint.config.profile_id_prefix.tooltip": "The text before the profile ID in chat.",
+	"storagehint.config.sidebar_title.tooltip": "Title of the SkyBlock sidebar. The mod is off while the sidebar shows another title. Not used if the Hypixel Mod API names the game. Use * for any text, up to 3 times.",
 	"storagehint.config.sample.title": "Ender Chest Page 1",
 	"storagehint.config.sample.unavailable": "Join a world or server to see a preview.",
 	"storagehint.config.reset": "Reset"

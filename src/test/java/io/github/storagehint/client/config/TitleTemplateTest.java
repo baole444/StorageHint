@@ -3,6 +3,8 @@ package io.github.storagehint.client.config;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.time.Duration;
+import java.util.List;
 import java.util.OptionalInt;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -46,5 +48,40 @@ class TitleTemplateTest {
         assertTrue(TitleTemplate.isPlainTemplate("Storage"));
         assertFalse(TitleTemplate.isPlainTemplate(" "));
         assertFalse(TitleTemplate.isPlainTemplate("Storage {page}"));
+    }
+
+    @Test
+    @DisplayName("Default sidebar title matches only SkyBlock")
+    void sidebarTitle() {
+        TitleTemplate sidebar = new TitleTemplate(StorageHintConfig.Default.sidebarTitle());
+        for (String title : List.of("SKYBLOCK", "SKYBLOCK CO-OP", "SKYBLOCK GUEST", "SKIBLOCK")) assertTrue(sidebar.matches(title), title);
+        for (String title : List.of("HYPIXEL", "HOUSING", "SKYWARS", "BED WARS", "")) assertFalse(sidebar.matches(title), title);
+    }
+
+    @Test
+    @DisplayName("Template with too many wildcards is rejected")
+    void tooManyWildcards() {
+        assertTrue(TitleTemplate.isPlainTemplate("*a*a*"));
+        assertFalse(TitleTemplate.isPlainTemplate("*a*a*a*"));
+        assertTrue(TitleTemplate.isPageTemplate("*a*a*{page}"));
+        assertFalse(TitleTemplate.isPageTemplate("*a*a*a*{page}"));
+    }
+
+    @Test
+    @DisplayName("Slowest allowed title is matched quickly")
+    void slowTitle() {
+        TitleTemplate slowest = new TitleTemplate("*a*a*a({page})");
+        String longest = "a".repeat(TitleTemplate.MaxTitleLength);
+
+        assertTimeoutPreemptively(Duration.ofSeconds(1), () -> assertTrue(slowest.page(longest).isEmpty()));
+    }
+
+    @Test
+    @DisplayName("Overlong title does not match")
+    void overlongTitle() {
+        String padding = "x".repeat(TitleTemplate.MaxTitleLength);
+
+        assertFalse(new TitleTemplate("*").matches(padding + "x"));
+        assertTrue(new TitleTemplate("*{page}").page(padding + "1").isEmpty());
     }
 }

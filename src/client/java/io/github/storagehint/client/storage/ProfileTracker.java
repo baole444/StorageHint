@@ -12,7 +12,6 @@ public final class ProfileTracker {
 
     /**
      * Returns the active profile.
-     *
      * @return the profile ID, or {@code null} while it is unknown
      */
     public @Nullable UUID profile() {
@@ -28,17 +27,14 @@ public final class ProfileTracker {
 
     /**
      * Reads a chat message.
-     *
      * @param message the message, without formatting codes
      * @param prefix  the text that comes before a profile ID
      * @return whether the message names the active profile, changed or not
      */
     public boolean read(String message, String prefix) {
         if (!message.startsWith(prefix)) return false;
-
         UUID found = parse(message.substring(prefix.length()).strip());
         if (found == null) return false;
-
         profile = found;
         return true;
     }

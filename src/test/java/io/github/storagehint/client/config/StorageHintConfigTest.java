@@ -18,7 +18,7 @@ class StorageHintConfigTest {
     @Test
     @DisplayName("Config survives saving and loading")
     void roundTrip() throws IOException {
-        StorageHintConfig config = new StorageHintConfig(PreviewStyle.Compact, true, true, "Vault", "EC {page}", "BP {page}", "ID:");
+        StorageHintConfig config = new StorageHintConfig(PreviewStyle.Compact, true, true, "Vault", "EC {page}", "BP {page}", "ID:", "SB*");
         Path file = folder.resolve("new/config.json");
         config.save(file);
 
@@ -35,11 +35,11 @@ class StorageHintConfigTest {
     @DisplayName("Invalid config values fall back to defaults")
     void invalidValues() throws IOException {
         Path file = folder.resolve("config.json");
-        Files.writeString(file, "{\"previewStyle\":\"Unknown\",\"viewAll\":true,\"enderChestTitle\":\"no page\",\"profileIdPrefix\":\"\"}");
+        Files.writeString(file, "{\"previewStyle\":\"Unknown\",\"viewAll\":true,\"enderChestTitle\":\"no page\",\"profileIdPrefix\":\"\",\"sidebarTitle\":\"*a*a*a*a*\"}");
 
         StorageHintConfig d = StorageHintConfig.Default;
         assertEquals(
-                new StorageHintConfig(d.previewStyle(), true, d.itemNames(), d.storageTitle(), d.enderChestTitle(), d.backpackTitle(), d.profileIdPrefix()),
+                new StorageHintConfig(d.previewStyle(), true, d.itemNames(), d.storageTitle(), d.enderChestTitle(), d.backpackTitle(), d.profileIdPrefix(), d.sidebarTitle()),
                 StorageHintConfig.load(file)
         );
     }

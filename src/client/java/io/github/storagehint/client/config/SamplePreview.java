@@ -46,8 +46,7 @@ final class SamplePreview extends AbstractWidget {
 
     /**
      * Creates the sample.
-     *
-     * @param font   the font to use
+     * @param font the font to use
      * @param config supplies the settings being edited
      */
     SamplePreview(Font font, Supplier<StorageHintConfig> config) {
@@ -58,7 +57,6 @@ final class SamplePreview extends AbstractWidget {
 
     /**
      * Makes the widget as large as the tooltip it shows.
-     *
      * @param maxHeight the height that the tooltip may take
      */
     void fit(int maxHeight) {
@@ -68,15 +66,13 @@ final class SamplePreview extends AbstractWidget {
             setSize(font.width(Unavailable), font.lineHeight);
             return;
         }
-
         int width = Math.max(font.width(Title), preview.getWidth(font));
         setSize(width + Padding * 2, preview.getHeight(font) + TitleHeight + Padding * 2);
     }
 
     /**
      * Gives the widget a size that does not depend on the tooltip it shows.
-     *
-     * @param width  the width of the widget
+     * @param width the width of the widget
      * @param height the height of the widget, which the tooltip may fill
      */
     void fill(int width, int height) {
@@ -91,7 +87,6 @@ final class SamplePreview extends AbstractWidget {
             graphics.text(font, Unavailable, getX(), getY(), TextColour);
             return;
         }
-
         List<ClientTooltipComponent> lines = List.of(ClientTooltipComponent.create(Title.getVisualOrderText()), preview);
         graphics.tooltip(font, lines, getX() + Padding, getY() + Padding, (_, _, x, y, _, _) -> new Vector2i(x, y), null, false);
     }
@@ -99,7 +94,6 @@ final class SamplePreview extends AbstractWidget {
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double horizontal, double vertical) {
         if (!(preview() instanceof CompactPreview compact) || !compact.isScrollable()) return false;
-
         firstRow = Math.max(0, compact.firstRow - (int) Math.signum(vertical));
         return true;
     }
@@ -119,10 +113,8 @@ final class SamplePreview extends AbstractWidget {
 
     private @Nullable Preview preview() {
         if (sample == null) return null;
-
         StorageHintConfig edited = config.get();
         if (edited.previewStyle() == PreviewStyle.Grid) return new GridPreview(sample);
-
         return new CompactPreview(sample, font, edited, maxHeight - TitleHeight - Padding * 2, firstRow);
     }
 
@@ -131,7 +123,6 @@ final class SamplePreview extends AbstractWidget {
      */
     private static @Nullable PageSnapshot createSample() {
         if (!BuiltInRegistries.ITEM.wrapAsHolder(Items.DIAMOND).areComponentsBound()) return null;
-
         List<ItemStack> items = new ArrayList<>();
         items.add(new ItemStack(Items.BOW));
         addStacks(items, Items.DIAMOND, 64);
@@ -145,7 +136,6 @@ final class SamplePreview extends AbstractWidget {
         addStacks(items, Items.BLAZE_ROD, 56);
         addStacks(items, Items.STRING, 44);
         while (items.size() < SampleRows * PageSnapshot.Columns) items.add(ItemStack.EMPTY);
-
         return new PageSnapshot(items);
     }
 
