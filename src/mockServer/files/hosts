@@ -1,0 +1,3 @@
+# Used by the mock client instead of DNS, so it can only ever reach this computer.
+127.0.0.1 localhost
+127.0.0.1 mock.hypixel.net

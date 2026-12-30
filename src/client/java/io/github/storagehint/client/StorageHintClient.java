@@ -65,7 +65,7 @@ public final class StorageHintClient implements ClientModInitializer {
         ClientReceiveMessageEvents.GAME.register(StorageHintClient::readMessage);
         ClientReceiveMessageEvents.GAME_CANCELED.register(StorageHintClient::readMessage);
         ClientTooltipComponentCallback.EVENT.register(component -> component instanceof Preview preview ? preview : null);
-        ClientLifecycleEvents.CLIENT_STOPPING.register(_ -> Store.close());
+        ClientLifecycleEvents.CLIENT_STOPPING.register(StorageHintClient::stop);
         ScreenEvents.AFTER_INIT.register((_, screen, _, _) -> watch(screen));
     }
 
@@ -133,6 +133,16 @@ public final class StorageHintClient implements ClientModInitializer {
             Tooltip.scroll(vertical);
             return consumed;
         });
+    }
+
+    /**
+     * The game closes the open screen only after it announces that it is stopping, which is too late to save it.
+     */
+    private static void stop(Minecraft client) {
+        Screen screen = client.gui.screen();
+        if (screen != null) Menus.capture(screen, Store);
+
+        Store.close();
     }
 
     private static void readMessage(Component message, boolean overlay) {

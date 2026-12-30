@@ -49,6 +49,52 @@ dependencies {
 	testImplementation "net.fabricmc:fabric-loader-junit:${project.loader_version}"
 }
 
+// A local server that imitates the SkyBlock storage menus. It is for development only and is not part of the mod's jar.
+// Start runMockServer first, then runMockClient.
+sourceSets {
+	mockServer {
+		compileClasspath += main.compileClasspath
+		runtimeClasspath += main.runtimeClasspath
+	}
+}
+
+loom {
+	mods {
+		"storagehint-mockserver" {
+			sourceSet sourceSets.mockServer
+		}
+	}
+
+	runs {
+		mockServer {
+			server()
+			source sourceSets.mockServer
+			runDir "run/mock-server"
+			vmArg "-Dmockserver.script=${findProperty('mockScript') ?: ''}"
+		}
+
+		mockClient {
+			client()
+			runDir "run/mock-client"
+			vmArg "-Djdk.net.hosts.file=${file('src/mockServer/files/hosts')}"
+			programArgs "--username", "MockPlayer", "--quickPlayMultiplayer", "mock.hypixel.net:25570"
+		}
+	}
+}
+
+tasks.register("prepareMockServer", Copy) {
+	from "src/mockServer/files/server"
+	into "run/mock-server"
+}
+
+tasks.register("prepareMockClient", Copy) {
+	from "src/mockServer/files/client"
+	into "run/mock-client"
+}
+
+tasks.named("runMockServer") { dependsOn "prepareMockServer" }
+tasks.named("runMockClient") { dependsOn "prepareMockClient" }
+
 // The mod is client only, so tests need the client source set as well.
 sourceSets.test {
 	compileClasspath += sourceSets.client.compileClasspath + sourceSets.client.output

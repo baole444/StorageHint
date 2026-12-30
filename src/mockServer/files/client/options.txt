@@ -1,0 +1,4 @@
+onboardAccessibility:false
+skipMultiplayerWarning:true
+pauseOnLostFocus:false
+tutorialStep:none

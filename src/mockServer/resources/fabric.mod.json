@@ -1,0 +1,19 @@
+{
+	"schemaVersion": 1,
+	"id": "storagehint-mockserver",
+	"version": "1.0.0",
+	"name": "Storage Hint Mock Server",
+	"description": "Imitates the SkyBlock storage menus on a local server, for development only.",
+	"license": "MIT",
+	"environment": "server",
+	"entrypoints": {
+		"server": [
+			"io.github.storagehint.mockserver.MockServer"
+		]
+	},
+	"depends": {
+		"fabricloader": "*",
+		"minecraft": "*",
+		"fabric-api": "*"
+	}
+}
