@@ -1,0 +1,238 @@
+package io.github.storagehint.client.config;
+
+import io.github.storagehint.client.StorageHintClient;
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.CycleButton;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.ScrollableLayout;
+import net.minecraft.client.gui.components.StringWidget;
+import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.client.gui.layouts.HeaderAndFooterLayout;
+import net.minecraft.client.gui.layouts.LinearLayout;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.CommonComponents;
+import net.minecraft.network.chat.Component;
+import org.jspecify.annotations.Nullable;
+
+import java.util.Locale;
+import java.util.function.Predicate;
+
+/**
+ * Lets the player change the settings. Nothing is applied until they press Done.
+ */
+public final class ConfigScreen extends Screen {
+    private static final int LabelWidth = 120;
+    private static final int FieldWidth = 170;
+    private static final int WidgetHeight = 20;
+    private static final int FooterButtonWidth = 96;
+    private static final int Spacing = 4;
+    private static final int SectionGap = 8;
+    private static final int ScrollbarSpace = 4;
+    private static final int SampleGap = 8;
+    private static final int SampleWidth = 184;
+    /**
+     * The width from which the sample fits beside the settings.
+     */
+    private static final int WideScreen = 520;
+    private static final int MaxTextLength = 128;
+    private static final int ErrorColour = 0xFFFF5555;
+
+    private final @Nullable Screen parent;
+    private final HeaderAndFooterLayout layout = new HeaderAndFooterLayout(this);
+
+    private StorageHintConfig draft = StorageHintClient.config();
+
+    private CycleButton<PreviewStyle> style;
+    private CycleButton<Boolean> viewAll;
+    private CycleButton<Boolean> itemNames;
+    private EditBox storageTitle;
+    private EditBox enderChestTitle;
+    private EditBox backpackTitle;
+    private EditBox profileIdPrefix;
+    private Button done;
+    private ScrollableLayout contents;
+    private SamplePreview sample;
+    private boolean wide;
+
+    /**
+     * Creates the screen.
+     *
+     * @param parent the screen to return to, or {@code null} to return to the game
+     */
+    public ConfigScreen(@Nullable Screen parent) {
+        super(Component.translatable("storagehint.config.title"));
+        this.parent = parent;
+    }
+
+    @Override
+    protected void init() {
+        layout.removeChildren();
+        layout.addTitleHeader(title, font);
+
+        style = CycleButton.builder(ConfigScreen::styleName, draft.previewStyle())
+                .withValues(PreviewStyle.values())
+                .displayOnlyValue()
+                .create(0, 0, FieldWidth, WidgetHeight, text("style"), (_, _) -> optionChanged());
+        itemNames = toggle("item_names", draft.itemNames());
+        viewAll = toggle("view_all", draft.viewAll());
+        sample = new SamplePreview(font, this::edited);
+        wide = isWide();
+        enableCompactOptions();
+        storageTitle = textField("storage_title", "storage_title.tooltip", draft.storageTitle());
+        enderChestTitle = textField("ender_chest_title", "page_title.tooltip", draft.enderChestTitle());
+        backpackTitle = textField("backpack_title", "page_title.tooltip", draft.backpackTitle());
+        profileIdPrefix = textField("profile_id_prefix", "profile_id_prefix.tooltip", draft.profileIdPrefix());
+
+        LinearLayout rows = LinearLayout.vertical().spacing(Spacing);
+        addSection(rows, "section.preview");
+        addRow(rows, "style", style);
+        addSection(rows, "section.compact");
+        addRow(rows, "item_names", itemNames);
+        addRow(rows, "view_all", viewAll);
+        if (!wide) rows.addChild(sample, rows.newCellSettings().paddingTop(SampleGap));
+        addSection(rows, "section.detection");
+        addRow(rows, "storage_title", storageTitle);
+        addRow(rows, "ender_chest_title", enderChestTitle);
+        addRow(rows, "backpack_title", backpackTitle);
+        addRow(rows, "profile_id_prefix", profileIdPrefix);
+
+        contents = new ScrollableLayout(minecraft, rows, layout.getContentHeight());
+        contents.setScrollbarSpacing(ScrollbarSpace);
+
+        LinearLayout columns = layout.addToContents(LinearLayout.horizontal().spacing(SampleGap));
+        columns.addChild(contents);
+        if (wide) columns.addChild(sample);
+
+        LinearLayout buttons = layout.addToFooter(LinearLayout.horizontal().spacing(Spacing));
+        done = buttons.addChild(Button.builder(CommonComponents.GUI_DONE, _ -> apply()).width(FooterButtonWidth).build());
+        buttons.addChild(Button.builder(text("reset"), _ -> reset()).width(FooterButtonWidth).build());
+        buttons.addChild(Button.builder(CommonComponents.GUI_CANCEL, _ -> onClose()).width(FooterButtonWidth).build());
+
+        layout.visitWidgets(this::addRenderableWidget);
+        validate();
+        arrange();
+    }
+
+    @Override
+    protected void repositionElements() {
+        if (wide == isWide()) {
+            arrange();
+            return;
+        }
+
+        draft = edited();
+        rebuildWidgets();
+    }
+
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double horizontal, double vertical) {
+        if (sample.isMouseOver(mouseX, mouseY) && sample.mouseScrolled(mouseX, mouseY, horizontal, vertical)) return true;
+
+        return super.mouseScrolled(mouseX, mouseY, horizontal, vertical);
+    }
+
+    @Override
+    public void onClose() {
+        minecraft.gui.setScreen(parent);
+    }
+
+    private void arrange() {
+        if (!wide) sample.fit(layout.getContentHeight());
+
+        // The scroll area takes its height from its contents, so they must be arranged first.
+        contents.arrangeElements();
+        contents.setMaxHeight(layout.getContentHeight());
+        if (wide) sample.fill(SampleWidth, contents.getHeight());
+
+        layout.arrangeElements();
+    }
+
+    private boolean isWide() {
+        return width >= WideScreen;
+    }
+
+    private void apply() {
+        StorageHintClient.config(edited());
+        onClose();
+    }
+
+    private void reset() {
+        draft = StorageHintConfig.Default;
+        rebuildWidgets();
+    }
+
+    private StorageHintConfig edited() {
+        return new StorageHintConfig(
+                style.getValue(),
+                viewAll.getValue(),
+                itemNames.getValue(),
+                storageTitle.getValue().strip(),
+                enderChestTitle.getValue().strip(),
+                backpackTitle.getValue().strip(),
+                profileIdPrefix.getValue().strip()
+        );
+    }
+
+    private void validate() {
+        boolean valid = check(storageTitle, TitleTemplate::isPlainTemplate);
+        valid &= check(enderChestTitle, TitleTemplate::isPageTemplate);
+        valid &= check(backpackTitle, TitleTemplate::isPageTemplate);
+        valid &= check(profileIdPrefix, prefix -> !prefix.isBlank());
+        done.active = valid;
+    }
+
+    private static boolean check(EditBox field, Predicate<String> valid) {
+        boolean passed = valid.test(field.getValue());
+        field.setTextColor(passed ? EditBox.DEFAULT_TEXT_COLOR : ErrorColour);
+        return passed;
+    }
+
+    private void optionChanged() {
+        enableCompactOptions();
+        arrange();
+    }
+
+    private void enableCompactOptions() {
+        boolean compact = style.getValue() == PreviewStyle.Compact;
+        itemNames.active = compact;
+        viewAll.active = compact;
+    }
+
+    private CycleButton<Boolean> toggle(String name, boolean value) {
+        CycleButton<Boolean> button = CycleButton.onOffBuilder(value)
+                .displayOnlyValue()
+                .create(0, 0, FieldWidth, WidgetHeight, text(name), (_, _) -> optionChanged());
+        button.setTooltip(Tooltip.create(text(name + ".tooltip")));
+        return button;
+    }
+
+    private EditBox textField(String name, String tooltip, String value) {
+        EditBox field = new EditBox(font, FieldWidth, WidgetHeight, text(name));
+        field.setMaxLength(MaxTextLength);
+        field.setValue(value);
+        field.setTooltip(Tooltip.create(text(tooltip)));
+        field.setResponder(_ -> validate());
+        return field;
+    }
+
+    private void addSection(LinearLayout rows, String name) {
+        Component heading = text(name).copy().withStyle(ChatFormatting.YELLOW, ChatFormatting.BOLD);
+        rows.addChild(new StringWidget(heading, font), rows.newCellSettings().paddingTop(SectionGap));
+    }
+
+    private void addRow(LinearLayout rows, String name, AbstractWidget field) {
+        LinearLayout row = rows.addChild(LinearLayout.horizontal().spacing(Spacing));
+        row.addChild(new StringWidget(LabelWidth, WidgetHeight, text(name), font));
+        row.addChild(field);
+    }
+
+    private static Component styleName(PreviewStyle style) {
+        return text("style." + style.name().toLowerCase(Locale.ROOT));
+    }
+
+    private static Component text(String key) {
+        return Component.translatable("storagehint.config." + key);
+    }
+}

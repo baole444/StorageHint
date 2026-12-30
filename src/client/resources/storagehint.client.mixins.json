@@ -1,9 +1,9 @@
 {
 	"required": true,
-	"package": "io.gitrhub.storagehint.client.mixin",
+	"package": "io.github.storagehint.client.mixin",
 	"compatibilityLevel": "JAVA_25",
 	"client": [
-		"ExampleClientMixin"
+		"AbstractContainerScreenMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

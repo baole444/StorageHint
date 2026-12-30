@@ -9,6 +9,17 @@ repositories {
 	// Loom adds the essential maven repositories to download Minecraft and libraries from automatically.
 	// See https://docs.gradle.org/current/userguide/declaring_repositories.html
 	// for more information about repositories.
+	exclusiveContent {
+		forRepository {
+			maven {
+				name = 'TerraformersMC'
+				url = 'https://maven.terraformersmc.com/releases/'
+			}
+		}
+		filter {
+			includeGroup 'com.terraformersmc'
+		}
+	}
 }
 
 loom {
@@ -29,6 +40,30 @@ dependencies {
 
 	// Fabric API. This is technically optional, but you probably want it anyway.
 	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+
+	// Optional at runtime: only provides the button that opens the config screen.
+	compileOnly("com.terraformersmc:modmenu:${project.modmenu_version}") {
+		transitive = false
+	}
+
+	testImplementation "net.fabricmc:fabric-loader-junit:${project.loader_version}"
+}
+
+// The mod is client only, so tests need the client source set as well.
+sourceSets.test {
+	compileClasspath += sourceSets.client.compileClasspath + sourceSets.client.output
+	runtimeClasspath += sourceSets.client.runtimeClasspath + sourceSets.client.output
+}
+
+test {
+	useJUnitPlatform()
+}
+
+// Gives jars such as storagehint-fabric-1.0.0+26.3.jar.
+version = "${project.version}+${project.minecraft_version}"
+
+base {
+	archivesName = "${rootProject.name}-fabric"
 }
 
 processResources {
@@ -73,15 +108,13 @@ tasks.withType(Javadoc).configureEach {
         ]
         source = "25"
     }
-    if (targetJavaVersion >= 18) {
-        it.options.addStringOption('-snippet-path', 'src/snippet-files')
-    }
 }
 
 // configure the maven publication
 publishing {
 	publications {
 		create("mavenJava", MavenPublication) {
+			artifactId = base.archivesName.get()
 			from components.java
 		}
 	}

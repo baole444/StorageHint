@@ -1,0 +1,89 @@
+package io.github.storagehint.client.config;
+
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import com.google.gson.JsonParseException;
+import org.jspecify.annotations.Nullable;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.function.Predicate;
+
+/**
+ * The player's settings.
+ *
+ * @param previewStyle    how previews are drawn
+ * @param viewAll         whether the compact preview shows as many rows as fit on the screen
+ * @param itemNames       whether the compact preview lists one item per row, with its name
+ * @param storageTitle    title template of the menu that lists all pages
+ * @param enderChestTitle title template of an ender chest page
+ * @param backpackTitle   title template of a backpack
+ * @param profileIdPrefix text that comes before the profile ID in chat
+ */
+public record StorageHintConfig(
+        PreviewStyle previewStyle,
+        boolean viewAll,
+        boolean itemNames,
+        String storageTitle,
+        String enderChestTitle,
+        String backpackTitle,
+        String profileIdPrefix
+) {
+    public static final StorageHintConfig Default = new StorageHintConfig(
+            PreviewStyle.Grid,
+            false,
+            false,
+            "Storage",
+            "Ender Chest ({page}/*)",
+            "*Backpack (Slot #{page})",
+            "Profile ID:"
+    );
+
+    private static final Gson Json = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
+
+    /**
+     * Reads settings from a file. Missing or invalid values take their default.
+     *
+     * @param file the file to read
+     * @return the settings, or {@link #Default} if the file does not exist
+     * @throws IOException if the file cannot be read or is not valid JSON
+     */
+    public static StorageHintConfig load(Path file) throws IOException {
+        if (Files.notExists(file)) return Default;
+
+        try {
+            StorageHintConfig config = Json.fromJson(Files.readString(file), StorageHintConfig.class);
+            return config == null ? Default : config.withDefaults();
+        } catch (JsonParseException e) {
+            throw new IOException("Invalid config file " + file, e);
+        }
+    }
+
+    /**
+     * Writes these settings to a file, creating its folder if needed.
+     *
+     * @param file the file to write
+     * @throws IOException if the file cannot be written
+     */
+    public void save(Path file) throws IOException {
+        Files.createDirectories(file.getParent());
+        Files.writeString(file, Json.toJson(this));
+    }
+
+    private StorageHintConfig withDefaults() {
+        return new StorageHintConfig(
+                previewStyle == null ? Default.previewStyle : previewStyle,
+                viewAll,
+                itemNames,
+                validOr(storageTitle, TitleTemplate::isPlainTemplate, Default.storageTitle),
+                validOr(enderChestTitle, TitleTemplate::isPageTemplate, Default.enderChestTitle),
+                validOr(backpackTitle, TitleTemplate::isPageTemplate, Default.backpackTitle),
+                validOr(profileIdPrefix, prefix -> !prefix.isBlank(), Default.profileIdPrefix)
+        );
+    }
+
+    private static String validOr(@Nullable String value, Predicate<String> valid, String fallback) {
+        return value != null && valid.test(value) ? value : fallback;
+    }
+}

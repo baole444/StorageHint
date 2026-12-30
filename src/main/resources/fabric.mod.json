@@ -2,28 +2,28 @@
 	"schemaVersion": 1,
 	"id": "storagehint",
 	"version": "${version}",
-	"name": "StorageHint",
-	"description": "This is an example description! Tell everyone what your mod is about!",
+	"name": "Storage Hint",
+	"description": "Hover a storage page in the Hypixel SkyBlock storage menu to preview the items it last held.",
 	"authors": [
-		"Me!"
+		"Baole444"
 	],
 	"contact": {
-		"homepage": "https://fabricmc.net/",
-		"sources": "https://github.com/FabricMC/fabric-example-mod"
+		"homepage": "https://github.com/baole444/StorageHint",
+		"sources": "https://github.com/baole444/StorageHint",
+		"issues": "https://github.com/baole444/StorageHint/issues"
 	},
 	"license": "MIT",
 	"icon": "assets/storagehint/icon.png",
-	"environment": "*",
+	"environment": "client",
 	"entrypoints": {
-		"main": [
-			"io.gitrhub.storagehint.StorageHint"
-		],
 		"client": [
-			"io.gitrhub.storagehint.client.StorageHintClient"
+			"io.github.storagehint.client.StorageHintClient"
+		],
+		"modmenu": [
+			"io.github.storagehint.client.config.ModMenuIntegration"
 		]
 	},
 	"mixins": [
-		"storagehint.mixins.json",
 		{
 			"config": "storagehint.client.mixins.json",
 			"environment": "client"
@@ -34,5 +34,8 @@
 		"minecraft": "~26.3",
 		"java": ">=25",
 		"fabric-api": "*"
+	},
+	"suggests": {
+		"modmenu": "*"
 	}
 }

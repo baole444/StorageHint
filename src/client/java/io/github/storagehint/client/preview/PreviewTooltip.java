@@ -1,0 +1,127 @@
+package io.github.storagehint.client.preview;
+
+import io.github.storagehint.client.config.PreviewStyle;
+import io.github.storagehint.client.config.StorageHintConfig;
+import io.github.storagehint.client.storage.PageSnapshot;
+import io.github.storagehint.client.storage.ProfileTracker;
+import io.github.storagehint.client.storage.SnapshotStore;
+import io.github.storagehint.client.storage.StorageMenus;
+import io.github.storagehint.client.storage.StoragePage;
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.gui.screens.inventory.ContainerScreen;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.inventory.Slot;
+import org.jspecify.annotations.Nullable;
+
+import java.util.Set;
+
+/**
+ * Decides what the tooltip of a storage menu slot shows in addition to its normal text.
+ */
+public final class PreviewTooltip {
+    private static final Component NoData = Component.translatable("storagehint.preview.no_data").withStyle(ChatFormatting.GRAY);
+    private static final Component NoProfile = Component.translatable("storagehint.preview.no_profile").withStyle(ChatFormatting.GRAY);
+
+    /**
+     * Room left on the screen for the rest of the tooltip.
+     */
+    private static final int ReservedHeight = 126;
+
+    private final StorageMenus menus;
+    private final SnapshotStore store;
+    private final ProfileTracker profile;
+    private final OtherPreviews others;
+
+    private Set<StoragePage.Kind> yielded = Set.of();
+    private @Nullable StoragePage scrolledPage;
+    private int firstRow;
+
+    /**
+     * Creates the tooltip logic.
+     *
+     * @param menus   recognises the storage menu
+     * @param store   supplies snapshots
+     * @param profile supplies the active profile
+     * @param others  tells which pages another mod already previews
+     */
+    public PreviewTooltip(StorageMenus menus, SnapshotStore store, ProfileTracker profile, OtherPreviews others) {
+        this.menus = menus;
+        this.store = store;
+        this.profile = profile;
+        this.others = others;
+    }
+
+    /**
+     * Finds the line to add at the end of a slot's tooltip.
+     *
+     * @param screen the open screen
+     * @param slot   the hovered slot
+     * @return why there is no preview, or {@code null} if no explanation is needed
+     */
+    public @Nullable Component hint(AbstractContainerScreen<?> screen, Slot slot) {
+        StoragePage page = page(screen, slot);
+        if (page == null || StorageMenus.isMissing(page, slot.getItem()) || store.get(page) != null) return null;
+
+        return profile.profile() == null ? NoProfile : NoData;
+    }
+
+    /**
+     * Finds the preview to draw in a slot's tooltip.
+     *
+     * @param screen the open screen
+     * @param slot   the hovered slot
+     * @param config the player's settings
+     * @param font   the font used in the tooltip
+     * @return the preview, or {@code null} if there is none
+     */
+    public @Nullable Preview preview(AbstractContainerScreen<?> screen, Slot slot, StorageHintConfig config, Font font) {
+        StoragePage page = page(screen, slot);
+        if (page == null) return null;
+
+        PageSnapshot snapshot = store.get(page);
+        if (snapshot == null || isEmptyBackpackSlot(page, slot)) return null;
+        if (config.previewStyle() == PreviewStyle.Grid) return new GridPreview(snapshot);
+
+        if (!page.equals(scrolledPage)) resetScroll();
+        scrolledPage = page;
+
+        CompactPreview preview = new CompactPreview(snapshot, font, config, screen.height - ReservedHeight, firstRow);
+        firstRow = preview.firstRow;
+        return preview;
+    }
+
+    /**
+     * Scrolls the compact preview by one row.
+     *
+     * @param amount the wheel movement; positive scrolls up
+     */
+    public void scroll(double amount) {
+        firstRow = Math.max(0, firstRow - (int) Math.signum(amount));
+    }
+
+    /**
+     * Prepares for a newly opened menu: scrolling starts over, and pages that another mod previews are left to it.
+     */
+    public void menuOpened() {
+        resetScroll();
+        yielded = others.activeKinds();
+    }
+
+    private void resetScroll() {
+        scrolledPage = null;
+        firstRow = 0;
+    }
+
+    private @Nullable StoragePage page(AbstractContainerScreen<?> screen, Slot slot) {
+        if (!(screen instanceof ContainerScreen container) || slot.container != container.getMenu().getContainer()) return null;
+
+        StoragePage page = StoragePage.atMenuSlot(slot.getContainerSlot());
+        return page != null && !yielded.contains(page.kind()) && menus.isStorage(screen) ? page : null;
+    }
+
+    private static boolean isEmptyBackpackSlot(StoragePage page, Slot slot) {
+        return page.kind() == StoragePage.Kind.Backpack && StorageMenus.isMissing(page, slot.getItem());
+    }
+}
