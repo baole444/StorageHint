@@ -1,5 +1,6 @@
 package io.github.storagehint.client;
 
+import io.github.storagehint.client.command.StorageHintCommand;
 import io.github.storagehint.client.config.StorageHintConfig;
 import io.github.storagehint.client.config.TitleTemplate;
 import io.github.storagehint.client.preview.OtherPreviews;
@@ -9,6 +10,7 @@ import io.github.storagehint.client.storage.ProfileTracker;
 import io.github.storagehint.client.storage.SnapshotStore;
 import io.github.storagehint.client.storage.StorageMenus;
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientConfigurationConnectionEvents;
@@ -74,6 +76,7 @@ public final class StorageHintClient implements ClientModInitializer {
         ClientReceiveMessageEvents.GAME_CANCELED.register(StorageHintClient::readMessage);
         ClientTooltipComponentCallback.EVENT.register(component -> component instanceof Preview preview ? preview : null);
         ClientLifecycleEvents.CLIENT_STOPPING.register(StorageHintClient::stop);
+        ClientCommandRegistrationCallback.EVENT.register((dispatcher, _) -> new StorageHintCommand(StorageHintClient::config, StorageHintClient::config).register(dispatcher));
         ScreenEvents.AFTER_INIT.register((_, screen, _, _) -> watch(screen));
     }
 

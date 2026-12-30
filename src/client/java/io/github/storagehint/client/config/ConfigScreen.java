@@ -10,7 +10,6 @@ import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import org.jspecify.annotations.Nullable;
 
-import java.util.Locale;
 import java.util.function.Predicate;
 
 /**
@@ -228,7 +227,7 @@ public final class ConfigScreen extends Screen {
     }
 
     private static Component styleName(PreviewStyle style) {
-        return text("style." + style.name().toLowerCase(Locale.ROOT));
+        return text("style." + style.id);
     }
 
     private static Component text(String key) {

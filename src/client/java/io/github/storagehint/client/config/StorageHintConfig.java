@@ -71,6 +71,33 @@ public record StorageHintConfig(
         Files.writeString(file, Json.toJson(this));
     }
 
+    /**
+     * Changes how previews are drawn.
+     * @param previewStyle the style to use
+     * @return a copy of these settings with the change
+     */
+    public StorageHintConfig withPreviewStyle(PreviewStyle previewStyle) {
+        return new StorageHintConfig(previewStyle, viewAll, itemNames, storageTitle, enderChestTitle, backpackTitle, profileIdPrefix, sidebarTitle);
+    }
+
+    /**
+     * Changes how many rows the compact preview shows.
+     * @param viewAll whether to show as many rows as fit on the screen
+     * @return a copy of these settings with the change
+     */
+    public StorageHintConfig withViewAll(boolean viewAll) {
+        return new StorageHintConfig(previewStyle, viewAll, itemNames, storageTitle, enderChestTitle, backpackTitle, profileIdPrefix, sidebarTitle);
+    }
+
+    /**
+     * Changes whether the compact preview names its items.
+     * @param itemNames whether to list one item per row, with its name
+     * @return a copy of these settings with the change
+     */
+    public StorageHintConfig withItemNames(boolean itemNames) {
+        return new StorageHintConfig(previewStyle, viewAll, itemNames, storageTitle, enderChestTitle, backpackTitle, profileIdPrefix, sidebarTitle);
+    }
+
     private StorageHintConfig withDefaults() {
         return new StorageHintConfig(
                 previewStyle == null ? Default.previewStyle : previewStyle,

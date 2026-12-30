@@ -28,12 +28,25 @@ If Skyblocker, SkyOcean, Enhanced Storage or Skysoft already shows a storage pre
 
 ## Settings
 
-Install [Mod Menu](https://modrinth.com/mod/modmenu) to open the settings screen, which shows a sample preview of your choices, or edit `config/storagehint/config.json`.
+Type `/storagehint config` to open the settings screen, which shows a sample preview of your choices. With [Mod Menu](https://modrinth.com/mod/modmenu) installed, you can also open it from the mod list. The settings are saved in `config/storagehint/config.json`.
 
 - **Preview style:** a grid like the real page, or a compact row of icons.
 - **Item names:** list one item per row with its name in compact view.
 - **View all:** show as many rows as fit on the screen in compact view. Scroll with the mouse wheel to see any others.
 - **Menu titles, profile message and sidebar title:** change these if Hypixel renames them. In titles, `{page}` is the page number and `*` is any text. A title can have up to three `*`.
+
+## Commands
+
+| Command                                       | What it does                                    |
+|-----------------------------------------------|-------------------------------------------------|
+| `/storagehint`                                | Shows the version and a link to the source code |
+| `/storagehint help`                           | Lists the commands                              |
+| `/storagehint config` or `cfg`                | Opens the settings screen                       |
+| `/storagehint style [grid/compact]`           | Changes the preview style                       |
+| `/storagehint compact-view name [on/off]`     | Changes **Item names**                          |
+| `/storagehint compact-view view-all [on/off]` | Changes **View all**                            |
+
+Leave out the value to see the current one. The commands run on your computer and are not sent to the server.
 
 ## Hypixel rules
 
