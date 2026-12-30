@@ -2,13 +2,7 @@ package io.github.storagehint.client.config;
 
 import io.github.storagehint.client.StorageHintClient;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.components.AbstractWidget;
-import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.gui.components.CycleButton;
-import net.minecraft.client.gui.components.EditBox;
-import net.minecraft.client.gui.components.ScrollableLayout;
-import net.minecraft.client.gui.components.StringWidget;
-import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.client.gui.components.*;
 import net.minecraft.client.gui.layouts.HeaderAndFooterLayout;
 import net.minecraft.client.gui.layouts.LinearLayout;
 import net.minecraft.client.gui.screens.Screen;
@@ -22,6 +16,7 @@ import java.util.function.Predicate;
 /**
  * Lets the player change the settings. Nothing is applied until they press Done.
  */
+@SuppressWarnings("NotNullFieldNotInitialized") // The widgets are created in init(), before the screen is used.
 public final class ConfigScreen extends Screen {
     private static final int LabelWidth = 120;
     private static final int FieldWidth = 170;

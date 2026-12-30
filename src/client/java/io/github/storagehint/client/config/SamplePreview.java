@@ -13,6 +13,7 @@ import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.gui.navigation.FocusNavigationEvent;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
 import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -129,7 +130,7 @@ final class SamplePreview extends AbstractWidget {
      * Items cannot be created until the game has joined a world or server once.
      */
     private static @Nullable PageSnapshot createSample() {
-        if (!Items.DIAMOND.builtInRegistryHolder().areComponentsBound()) return null;
+        if (!BuiltInRegistries.ITEM.wrapAsHolder(Items.DIAMOND).areComponentsBound()) return null;
 
         List<ItemStack> items = new ArrayList<>();
         items.add(new ItemStack(Items.BOW));

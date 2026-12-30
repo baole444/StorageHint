@@ -12,6 +12,7 @@ import java.util.Set;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class OtherPreviewsTest {
+    @SuppressWarnings("unused") // The members are read by reflection.
     public static final class ForeignConfig {
         public static final ForeignConfig INSTANCE = new ForeignConfig();
         public boolean enabled;

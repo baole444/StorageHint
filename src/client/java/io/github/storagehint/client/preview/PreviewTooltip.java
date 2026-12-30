@@ -2,11 +2,7 @@ package io.github.storagehint.client.preview;
 
 import io.github.storagehint.client.config.PreviewStyle;
 import io.github.storagehint.client.config.StorageHintConfig;
-import io.github.storagehint.client.storage.PageSnapshot;
-import io.github.storagehint.client.storage.ProfileTracker;
-import io.github.storagehint.client.storage.SnapshotStore;
-import io.github.storagehint.client.storage.StorageMenus;
-import io.github.storagehint.client.storage.StoragePage;
+import io.github.storagehint.client.storage.*;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;

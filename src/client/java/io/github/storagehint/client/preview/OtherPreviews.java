@@ -2,6 +2,7 @@ package io.github.storagehint.client.preview;
 
 import io.github.storagehint.client.StorageHintClient;
 import io.github.storagehint.client.storage.StoragePage;
+import org.jspecify.annotations.Nullable;
 
 import java.util.EnumSet;
 import java.util.HashSet;
@@ -73,7 +74,7 @@ public final class OtherPreviews {
             return (boolean) value;
         }
 
-        private static Object readMember(Class<?> type, Object owner, String member) throws ReflectiveOperationException {
+        private static Object readMember(Class<?> type, @Nullable Object owner, String member) throws ReflectiveOperationException {
             try {
                 return type.getField(member).get(owner);
             } catch (NoSuchFieldException e) {

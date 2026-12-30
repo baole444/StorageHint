@@ -33,11 +33,7 @@ import org.slf4j.LoggerFactory;
 import java.io.IOException;
 import java.lang.ref.WeakReference;
 import java.nio.file.Path;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Locale;
-import java.util.Optional;
-import java.util.UUID;
+import java.util.*;
 
 /**
  * Connects the mod to the game. It only observes: nothing here sends anything to the server or changes player input.
@@ -51,7 +47,7 @@ public final class StorageHintClient implements ClientModInitializer {
     private static final String HypixelHost = "hypixel.net";
 
     private static StorageHintConfig config = loadConfig();
-    private static WeakReference<Connection> connection = new WeakReference<>(null);
+    private static WeakReference<@Nullable Connection> connection = new WeakReference<>(null);
 
     private static final ProfileTracker Profile = new ProfileTracker();
     private static final StorageMenus Menus = new StorageMenus(config, StorageHintClient::isOnHypixel);
@@ -146,7 +142,8 @@ public final class StorageHintClient implements ClientModInitializer {
         UUID previous = Profile.profile();
         if (!Profile.read(StorageMenus.plain(message), config.profileIdPrefix())) return;
 
-        if (!Profile.profile().equals(previous)) openProfile(listener);
+        UUID current = Profile.profile();
+        if (current != null && !current.equals(previous)) openProfile(listener, current);
         Store.confirmProfile();
     }
 
@@ -165,11 +162,12 @@ public final class StorageHintClient implements ClientModInitializer {
         }
 
         Store.awaitProfile();
-        if (Profile.profile() != null) openProfile(listener);
+        UUID current = Profile.profile();
+        if (current != null) openProfile(listener, current);
     }
 
-    private static void openProfile(ClientPacketListener listener) {
-        Store.openProfile(Minecraft.getInstance().getUser().getProfileId(), Profile.profile(), listener.registryAccess());
+    private static void openProfile(ClientPacketListener listener, UUID profile) {
+        Store.openProfile(Minecraft.getInstance().getUser().getProfileId(), profile, listener.registryAccess());
     }
 
     private static boolean isOnHypixel() {
