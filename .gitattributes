@@ -1,0 +1,11 @@
+* text=auto
+
+# Scripts keep native line endings.
+/gradlew                                            text eol=lf
+*.bat                                               text eol=crlf
+
+# Binaries are never converted.
+*.jar                                               binary
+*.dll                                               binary
+*.so                                                binary
+*.dylib                                             binary
