@@ -29,10 +29,10 @@ public final class PreviewTooltip {
     private final SnapshotStore store;
     private final ProfileTracker profile;
     private final OtherPreviews others;
+    private final RowScroll scroll = new RowScroll();
 
     private Set<StoragePage.Kind> yielded = Set.of();
     private @Nullable StoragePage scrolledPage;
-    private int firstRow;
 
     /**
      * Creates the tooltip logic.
@@ -76,17 +76,25 @@ public final class PreviewTooltip {
         if (config.previewStyle() == PreviewStyle.Grid) return new GridPreview(snapshot);
         if (!page.equals(scrolledPage)) resetScroll();
         scrolledPage = page;
-        CompactPreview preview = new CompactPreview(snapshot, font, config, screen.height - ReservedHeight, firstRow);
-        firstRow = preview.firstRow;
+        CompactPreview preview = new CompactPreview(snapshot, font, config, screen.height - ReservedHeight, scroll.firstRow);
+        scroll.firstRow = preview.firstRow;
+        scroll.visible = true;
         return preview;
     }
 
     /**
-     * Scrolls the compact preview by one row.
+     * Prepares for the next frame, in which a preview only counts as shown once it is asked for.
+     */
+    public void frameStarted() {
+        scroll.visible = false;
+    }
+
+    /**
+     * Scrolls the compact preview, if the last frame showed one.
      * @param amount the wheel movement; positive scrolls up
      */
     public void scroll(double amount) {
-        firstRow = Math.max(0, firstRow - (int) Math.signum(amount));
+        scroll.scroll(amount);
     }
 
     /**
@@ -94,12 +102,13 @@ public final class PreviewTooltip {
      */
     public void menuOpened() {
         resetScroll();
+        scroll.visible = false;
         yielded = others.activeKinds();
     }
 
     private void resetScroll() {
         scrolledPage = null;
-        firstRow = 0;
+        scroll.reset();
     }
 
     private @Nullable StoragePage page(AbstractContainerScreen<?> screen, Slot slot) {

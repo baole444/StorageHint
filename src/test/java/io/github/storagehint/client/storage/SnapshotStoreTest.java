@@ -194,6 +194,50 @@ class SnapshotStoreTest {
     }
 
     @Test
+    @DisplayName("Previews stay while the same profile reloads")
+    void reload() {
+        List<Runnable> clientTasks = Collections.synchronizedList(new ArrayList<>());
+        SnapshotStore store = openSaved(clientTasks);
+        PageSnapshot before = store.get(Page);
+        assertNotNull(before);
+
+        store.awaitProfile();
+        store.openProfile(Account, ProfileA, registries);
+        assertSame(before, store.get(Page), "shown while loading");
+
+        runNext(clientTasks);
+        assertNotNull(store.get(Page));
+        assertNotSame(before, store.get(Page), "replaced by the loaded one");
+        store.close();
+    }
+
+    @Test
+    @DisplayName("Page changed during a reload keeps the change")
+    void changeWhileReloading() {
+        List<Runnable> clientTasks = Collections.synchronizedList(new ArrayList<>());
+        SnapshotStore store = openSaved(clientTasks);
+        store.openProfile(Account, ProfileA, registries);
+        waitFor(clientTasks);
+        store.confirmProfile();
+        store.put(Page, page(stack(Items.STICK, 1)));
+        runNext(clientTasks);
+
+        assertTrue(store.get(Page).items.getFirst().is(Items.STICK));
+        store.close();
+    }
+
+    @Test
+    @DisplayName("Loading profile does not show the previous one")
+    void otherProfileWhileLoading() {
+        List<Runnable> clientTasks = Collections.synchronizedList(new ArrayList<>());
+        SnapshotStore store = openSaved(clientTasks);
+        store.openProfile(Account, ProfileB, registries);
+
+        assertNull(store.get(Page));
+        store.close();
+    }
+
+    @Test
     @DisplayName("Damaged file counts as no data")
     void damagedFile() throws IOException {
         save(ProfileA, page(stack(Items.DIAMOND, 1)));
@@ -274,6 +318,22 @@ class SnapshotStoreTest {
         SnapshotStore store = new SnapshotStore(root, Runnable::run);
         store.openProfile(Account, profile, registries);
         return store;
+    }
+
+    /**
+     * Opens a profile that has a saved page, and waits until it is loaded.
+     */
+    private SnapshotStore openSaved(List<Runnable> clientTasks) {
+        save(ProfileA, page(stack(Items.DIAMOND, 1)));
+        SnapshotStore store = new SnapshotStore(root, clientTasks::add);
+        store.openProfile(Account, ProfileA, registries);
+        runNext(clientTasks);
+        return store;
+    }
+
+    private static void runNext(List<Runnable> tasks) {
+        waitFor(tasks);
+        tasks.removeFirst().run();
     }
 
     private PageSnapshot load(UUID profile) {

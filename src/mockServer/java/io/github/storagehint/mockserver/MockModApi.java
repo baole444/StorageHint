@@ -89,9 +89,16 @@ final class MockModApi {
         if (ServerPlayNetworking.canSend(player, Hello.Type)) ServerPlayNetworking.send(player, new Hello());
     }
 
+    /**
+     * A subscription outlasts a move to another server, which is followed by a new location but no new greeting.
+     */
+    void move(ServerPlayer player) {
+        if (subscribers.contains(player.getUUID())) ServerPlayNetworking.send(player, new Location(game));
+    }
+
     void game(ServerPlayer player, String changed) {
         game = changed;
-        if (subscribers.contains(player.getUUID())) ServerPlayNetworking.send(player, new Location(game));
+        move(player);
     }
 
     private void subscribe(ServerPlayer player) {

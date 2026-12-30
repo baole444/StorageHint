@@ -43,7 +43,10 @@ public final class SnapshotStore {
     private @Nullable Profile open;
     private boolean confirmed;
 
-    private record Profile(Path folder, RegistryOps<Tag> ops, Map<StoragePage, PageSnapshot> snapshots, Set<StoragePage> removed) {
+    /**
+     * @param changed the pages saved or removed since the profile was opened
+     */
+    private record Profile(Path folder, RegistryOps<Tag> ops, Map<StoragePage, PageSnapshot> snapshots, Set<StoragePage> changed) {
         private Path file(StoragePage page) {
             return folder.resolve(page.id() + ".nbt");
         }
@@ -60,14 +63,16 @@ public final class SnapshotStore {
     }
 
     /**
-     * Opens a profile and loads its snapshots in the background. Held changes stay held.
+     * Opens a profile and loads its snapshots in the background. Held changes stay held. If the same profile was
+     * open already, its snapshots can still be read while they load again.
      * @param account the player's account ID
      * @param profile the SkyBlock profile ID
      * @param registries the registries of the current connection
      */
     public void openProfile(UUID account, UUID profile, HolderLookup.Provider registries) {
         Path folder = root.resolve(account.toString()).resolve(profile.toString());
-        Profile opened = new Profile(folder, registries.createSerializationContext(NbtOps.INSTANCE), new HashMap<>(), new HashSet<>());
+        Map<StoragePage, PageSnapshot> known = open != null && open.folder.equals(folder) ? open.snapshots : Map.of();
+        Profile opened = new Profile(folder, registries.createSerializationContext(NbtOps.INSTANCE), new HashMap<>(known), new HashSet<>());
         open = opened;
         fileThread.execute(() -> {
             Map<StoragePage, PageSnapshot> loaded = readAll(opened);
@@ -124,6 +129,7 @@ public final class SnapshotStore {
         Profile profile = open;
         if (profile == null) return;
         profile.snapshots.put(page, snapshot);
+        profile.changed.add(page);
         fileThread.execute(() -> write(profile, page, snapshot));
     }
 
@@ -138,7 +144,7 @@ public final class SnapshotStore {
         }
         Profile profile = open;
         if (profile == null) return;
-        boolean first = profile.removed.add(page);
+        boolean first = profile.changed.add(page);
         if (profile.snapshots.remove(page) == null && !first) return;
         fileThread.execute(() -> delete(profile.file(page)));
     }
@@ -163,7 +169,7 @@ public final class SnapshotStore {
      */
     private static void addLoaded(Profile profile, Map<StoragePage, PageSnapshot> loaded) {
         loaded.forEach((page, snapshot) -> {
-            if (!profile.removed.contains(page)) profile.snapshots.putIfAbsent(page, snapshot);
+            if (!profile.changed.contains(page)) profile.snapshots.put(page, snapshot);
         });
     }
 

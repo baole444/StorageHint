@@ -3,6 +3,7 @@ package io.github.storagehint.client.config;
 import io.github.storagehint.client.preview.CompactPreview;
 import io.github.storagehint.client.preview.GridPreview;
 import io.github.storagehint.client.preview.Preview;
+import io.github.storagehint.client.preview.RowScroll;
 import io.github.storagehint.client.storage.PageSnapshot;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.ComponentPath;
@@ -40,9 +41,9 @@ final class SamplePreview extends AbstractWidget {
     private final Font font;
     private final Supplier<StorageHintConfig> config;
     private final @Nullable PageSnapshot sample = createSample();
+    private final RowScroll scroll = new RowScroll();
 
     private int maxHeight;
-    private int firstRow;
 
     /**
      * Creates the sample.
@@ -94,7 +95,8 @@ final class SamplePreview extends AbstractWidget {
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double horizontal, double vertical) {
         if (!(preview() instanceof CompactPreview compact) || !compact.isScrollable()) return false;
-        firstRow = Math.max(0, compact.firstRow - (int) Math.signum(vertical));
+        scroll.firstRow = compact.firstRow;
+        scroll.scroll(vertical);
         return true;
     }
 
@@ -115,7 +117,7 @@ final class SamplePreview extends AbstractWidget {
         if (sample == null) return null;
         StorageHintConfig edited = config.get();
         if (edited.previewStyle() == PreviewStyle.Grid) return new GridPreview(sample);
-        return new CompactPreview(sample, font, edited, maxHeight - TitleHeight - Padding * 2, firstRow);
+        return new CompactPreview(sample, font, edited, maxHeight - TitleHeight - Padding * 2, scroll.firstRow);
     }
 
     /**

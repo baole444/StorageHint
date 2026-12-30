@@ -22,13 +22,15 @@ import org.slf4j.LoggerFactory;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 import java.util.function.BiConsumer;
 
 /**
  * Imitates what SkyBlock sends about a player's profile and storage, so the mod can be tried without the real server.
  * <p>
- * Players can use {@code /storage}, {@code /enderchest <page>} and {@code /backpack <page>}. The system property
- * {@code mockserver.script} lists steps to run for each player who joins, for example {@code enderchest 1,close,backpack 2}.
+ * Players can use {@code /storage}, {@code /enderchest <page>} and {@code /backpack <page>}. {@code /switch} imitates a move to
+ * another Hypixel server. The system property {@code mockserver.script} lists steps to run for each player who connects, for
+ * example {@code enderchest 1,close,switch,storage}.
  * The step {@code sidebar <title>} changes the title of the sidebar, as if the player had moved to another game, and
  * {@code game <type>} changes the game that the Hypixel Mod API names, for example {@code game HOUSING}.
  */
@@ -42,19 +44,27 @@ public final class MockServer implements DedicatedServerModInitializer {
 
     private final List<Step> steps = new ArrayList<>();
     private final MockModApi modApi = new MockModApi();
+    private final MockSwitch moves = new MockSwitch();
     private int tick;
 
-    private record Step(int tick, ServerPlayer player, String action) {}
+    private record Step(int tick, UUID player, String action) {}
 
     @Override
     public void onInitializeServer() {
         modApi.register();
         ServerLifecycleEvents.SERVER_STARTED.register(server -> showSidebar(server, SkyBlockTitle));
         ServerPlayConnectionEvents.JOIN.register((listener, _, _) -> join(listener.player));
-        ServerTickEvents.END_SERVER_TICK.register(_ -> runSteps());
+        ServerTickEvents.END_SERVER_TICK.register(server -> {
+            runSteps(server);
+            moves.tick(server);
+        });
         CommandRegistrationCallback.EVENT.register((dispatcher, _, _) -> {
             dispatcher.register(Commands.literal("storage").executes(context -> {
                 MockMenus.openStorage(context.getSource().getPlayerOrException());
+                return 1;
+            }));
+            dispatcher.register(Commands.literal("switch").executes(context -> {
+                moves.start(context.getSource().getPlayerOrException());
                 return 1;
             }));
             dispatcher.register(pageCommand("enderchest", MockMenus::openEnderChest));
@@ -70,11 +80,19 @@ public final class MockServer implements DedicatedServerModInitializer {
     }
 
     private void join(ServerPlayer player) {
-        modApi.join(player);
+        boolean moved = moves.finish(player);
+        if (moved) modApi.move(player);
+        else modApi.join(player);
+
         player.sendSystemMessage(Component.literal("You are playing on profile: ").withStyle(ChatFormatting.GREEN)
                 .append(Component.literal("Papaya").withStyle(ChatFormatting.YELLOW)));
         player.sendSystemMessage(Component.literal("Profile ID: " + Profile).withStyle(ChatFormatting.DARK_GRAY));
 
+        if (!moved) scheduleScript(player.getUUID());
+    }
+
+    private void scheduleScript(UUID player) {
+        steps.removeIf(step -> step.player.equals(player));
         int due = tick + FirstStepTicks;
         for (String action : System.getProperty("mockserver.script", "").split(",")) {
             if (action.isBlank()) continue;
@@ -94,26 +112,30 @@ public final class MockServer implements DedicatedServerModInitializer {
         scoreboard.setDisplayObjective(DisplaySlot.SIDEBAR, sidebar);
     }
 
-    private void runSteps() {
+    private void runSteps(MinecraftServer server) {
         tick++;
         List<Step> due = steps.stream().filter(step -> step.tick <= tick).toList();
         steps.removeAll(due);
-        due.stream().filter(step -> !step.player.hasDisconnected()).forEach(this::run);
+        for (Step step : due) {
+            ServerPlayer player = server.getPlayerList().getPlayer(step.player);
+            if (player != null) run(player, step.action);
+        }
     }
 
-    private void run(Step step) {
-        String[] words = step.action.split(" ");
-        String argument = step.action.substring(words[0].length()).strip();
-        Log.info("Step: {}", step.action);
+    private void run(ServerPlayer player, String action) {
+        String[] words = action.split(" ");
+        String argument = action.substring(words[0].length()).strip();
+        Log.info("Step: {}", action);
 
         switch (words[0]) {
-            case "storage" -> MockMenus.openStorage(step.player);
-            case "enderchest" -> MockMenus.openEnderChest(step.player, Integer.parseInt(words[1]));
-            case "backpack" -> MockMenus.openBackpack(step.player, Integer.parseInt(words[1]));
-            case "sidebar" -> showSidebar(step.player.level().getServer(), argument);
-            case "game" -> modApi.game(step.player, argument);
-            case "close" -> step.player.closeContainer();
-            default -> Log.warn("Unknown step: {}", step.action);
+            case "storage" -> MockMenus.openStorage(player);
+            case "enderchest" -> MockMenus.openEnderChest(player, Integer.parseInt(words[1]));
+            case "backpack" -> MockMenus.openBackpack(player, Integer.parseInt(words[1]));
+            case "sidebar" -> showSidebar(player.level().getServer(), argument);
+            case "game" -> modApi.game(player, argument);
+            case "close" -> player.closeContainer();
+            case "switch" -> moves.start(player);
+            default -> Log.warn("Unknown step: {}", action);
         }
     }
 }

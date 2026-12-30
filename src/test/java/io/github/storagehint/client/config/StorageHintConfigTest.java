@@ -10,6 +10,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -90,5 +91,29 @@ class StorageHintConfigTest {
 
             assertArrayEquals(broken, Files.readAllBytes(folder.resolve("config.json.bak")));
         }
+    }
+
+    @Test
+    @DisplayName("Saving leaves only the config file")
+    void onlyConfigFile() throws IOException {
+        Path file = folder.resolve("config.json");
+        StorageHintConfig.Default.save(file);
+        StorageHintConfig.Default.withViewAll(true).save(file);
+
+        assertTrue(StorageHintConfig.load(file).viewAll());
+        try (Stream<Path> files = Files.list(folder)) {
+            assertEquals(List.of(file), files.toList());
+        }
+    }
+
+    @Test
+    @DisplayName("Failed save keeps the previous config")
+    void failedSave() throws IOException {
+        Path file = folder.resolve("config.json");
+        StorageHintConfig.Default.save(file);
+        Files.createDirectory(folder.resolve("config.json.tmp"));
+
+        assertThrows(IOException.class, () -> StorageHintConfig.Default.withViewAll(true).save(file));
+        assertEquals(StorageHintConfig.Default, StorageHintConfig.load(file));
     }
 }

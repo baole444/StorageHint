@@ -72,7 +72,7 @@ public record StorageHintConfig(
     }
 
     /**
-     * Writes these settings to a file, creating its folder if needed.
+     * Writes these settings to a file, creating its folder if needed. If this fails, an earlier file is kept.
      * @param file the file to write
      * @throws IOException if the file cannot be written
      */
@@ -81,7 +81,9 @@ public record StorageHintConfig(
         JsonObject content = new JsonObject();
         content.addProperty(VersionKey, FormatVersion);
         Json.toJsonTree(this).getAsJsonObject().entrySet().forEach(setting -> content.add(setting.getKey(), setting.getValue()));
-        Files.writeString(file, Json.toJson(content));
+        Path temporary = file.resolveSibling(file.getFileName() + ".tmp");
+        Files.writeString(temporary, Json.toJson(content));
+        Files.move(temporary, file, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
     }
 
     /**

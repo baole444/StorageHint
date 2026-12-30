@@ -142,6 +142,7 @@ public final class StorageHintClient implements ClientModInitializer {
         if (!(screen instanceof ContainerScreen)) return;
         Tooltip.menuOpened();
         ScreenEvents.remove(screen).register(closing -> Menus.capture(closing, Store));
+        ScreenEvents.beforeExtract(screen).register((_, _, _, _, _) -> Tooltip.frameStarted());
         ScreenMouseEvents.afterMouseScroll(screen).register((_, _, _, _, vertical, consumed) -> {
             Tooltip.scroll(vertical);
             return consumed;
