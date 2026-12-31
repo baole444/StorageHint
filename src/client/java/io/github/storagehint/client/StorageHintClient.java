@@ -4,6 +4,7 @@ import io.github.storagehint.client.command.StorageHintCommand;
 import io.github.storagehint.client.config.StorageHintConfig;
 import io.github.storagehint.client.config.TitleTemplate;
 import io.github.storagehint.client.preview.OtherPreviews;
+import io.github.storagehint.client.preview.PageSwitchKey;
 import io.github.storagehint.client.preview.Preview;
 import io.github.storagehint.client.preview.PreviewTooltip;
 import io.github.storagehint.client.storage.ProfileTracker;
@@ -60,12 +61,18 @@ public final class StorageHintClient implements ClientModInitializer {
     private static final ProfileTracker Profile = new ProfileTracker();
     private static final StorageMenus Menus = new StorageMenus(config, StorageHintClient::isInSkyBlock);
     private static final SnapshotStore Store = new SnapshotStore(Folder.resolve("cache"), task -> Minecraft.getInstance().execute(task));
+    /**
+     * Tooltips logic.
+     * @implNote SwitchKey is only created later, lambda required.
+     */
     private static final PreviewTooltip Tooltip = new PreviewTooltip(
             Menus,
             Store,
             Profile,
-            new OtherPreviews(OtherPreviews.Known, FabricLoader.getInstance()::isModLoaded)
+            new OtherPreviews(OtherPreviews.Known, FabricLoader.getInstance()::isModLoaded),
+            () -> StorageHintClient.SwitchKey.label()
     );
+    private static final PageSwitchKey SwitchKey = new PageSwitchKey(Tooltip);
 
     @Override
     public void onInitializeClient() {
@@ -74,6 +81,7 @@ public final class StorageHintClient implements ClientModInitializer {
         ClientPlayConnectionEvents.JOIN.register((listener, _, _) -> joinServer(listener));
         ClientReceiveMessageEvents.GAME.register(StorageHintClient::readMessage);
         ClientReceiveMessageEvents.GAME_CANCELED.register(StorageHintClient::readMessage);
+        SwitchKey.register();
         ClientTooltipComponentCallback.EVENT.register(component -> component instanceof Preview preview ? preview : null);
         ClientLifecycleEvents.CLIENT_STOPPING.register(StorageHintClient::stop);
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, _) -> new StorageHintCommand(StorageHintClient::config, StorageHintClient::config).register(dispatcher));
@@ -104,7 +112,7 @@ public final class StorageHintClient implements ClientModInitializer {
     }
 
     /**
-     * Adds a line to a tooltip if the hovered page has no preview.
+     * Adds a line to a tooltip if the hovered page has no preview, or if the preview has more pages.
      * @param screen the open screen
      * @param slot the hovered slot, if any
      * @param lines the tooltip text
@@ -147,6 +155,7 @@ public final class StorageHintClient implements ClientModInitializer {
             Tooltip.scroll(vertical);
             return consumed;
         });
+        SwitchKey.listen(screen);
     }
 
     /**

@@ -18,8 +18,10 @@ import java.util.function.Predicate;
  * @param viewAll whether the compact preview shows as many rows as fit on the screen
  * @param itemNames whether the compact preview lists one item per row, with its name
  * @param storageTitle title template of the menu that lists all pages
+ * @param skyBlockMenuTitle title template of the menu that holds the Rift Storage entry
  * @param enderChestTitle title template of an ender chest page
  * @param backpackTitle title template of a backpack
+ * @param riftStorageTitle title template of Rift Storage and of its entry in the SkyBlock Menu, without a page number
  * @param profileIdPrefix text that comes before the profile ID in chat
  * @param sidebarTitle title template of the sidebar that shows while playing SkyBlock
  */
@@ -28,8 +30,10 @@ public record StorageHintConfig(
         boolean viewAll,
         boolean itemNames,
         String storageTitle,
+        String skyBlockMenuTitle,
         String enderChestTitle,
         String backpackTitle,
+        String riftStorageTitle,
         String profileIdPrefix,
         String sidebarTitle
 ) {
@@ -38,8 +42,10 @@ public record StorageHintConfig(
             false,
             false,
             "Storage",
-            "Ender Chest ({page}/*)",
-            "*Backpack (Slot #{page})",
+            "SkyBlock Menu",
+            "Ender Chest*({page}/*)",
+            "*Backpack*(Slot #{page})",
+            "Rift Storage*",
             "Profile ID:",
             "SK*BLOCK*"
     );
@@ -92,7 +98,7 @@ public record StorageHintConfig(
      * @return a copy of these settings with the change
      */
     public StorageHintConfig withPreviewStyle(PreviewStyle previewStyle) {
-        return new StorageHintConfig(previewStyle, viewAll, itemNames, storageTitle, enderChestTitle, backpackTitle, profileIdPrefix, sidebarTitle);
+        return new StorageHintConfig(previewStyle, viewAll, itemNames, storageTitle, skyBlockMenuTitle, enderChestTitle, backpackTitle, riftStorageTitle, profileIdPrefix, sidebarTitle);
     }
 
     /**
@@ -101,7 +107,7 @@ public record StorageHintConfig(
      * @return a copy of these settings with the change
      */
     public StorageHintConfig withViewAll(boolean viewAll) {
-        return new StorageHintConfig(previewStyle, viewAll, itemNames, storageTitle, enderChestTitle, backpackTitle, profileIdPrefix, sidebarTitle);
+        return new StorageHintConfig(previewStyle, viewAll, itemNames, storageTitle, skyBlockMenuTitle, enderChestTitle, backpackTitle, riftStorageTitle, profileIdPrefix, sidebarTitle);
     }
 
     /**
@@ -110,7 +116,7 @@ public record StorageHintConfig(
      * @return a copy of these settings with the change
      */
     public StorageHintConfig withItemNames(boolean itemNames) {
-        return new StorageHintConfig(previewStyle, viewAll, itemNames, storageTitle, enderChestTitle, backpackTitle, profileIdPrefix, sidebarTitle);
+        return new StorageHintConfig(previewStyle, viewAll, itemNames, storageTitle, skyBlockMenuTitle, enderChestTitle, backpackTitle, riftStorageTitle, profileIdPrefix, sidebarTitle);
     }
 
     /**
@@ -135,8 +141,10 @@ public record StorageHintConfig(
                 viewAll,
                 itemNames,
                 validOr(storageTitle, TitleTemplate::isPlainTemplate, Default.storageTitle),
+                validOr(skyBlockMenuTitle, TitleTemplate::isPlainTemplate, Default.skyBlockMenuTitle),
                 validOr(enderChestTitle, TitleTemplate::isPageTemplate, Default.enderChestTitle),
                 validOr(backpackTitle, TitleTemplate::isPageTemplate, Default.backpackTitle),
+                validOr(riftStorageTitle, TitleTemplate::isPlainTemplate, Default.riftStorageTitle),
                 validOr(profileIdPrefix, prefix -> !prefix.isBlank(), Default.profileIdPrefix),
                 validOr(sidebarTitle, TitleTemplate::isPlainTemplate, Default.sidebarTitle)
         );

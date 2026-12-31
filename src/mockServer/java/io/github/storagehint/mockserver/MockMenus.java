@@ -26,6 +26,8 @@ final class MockMenus {
     private static final int Backpacks = 18;
     private static final int FirstBackpackSlot = 27;
     private static final int Unlocked = 3;
+    private static final int RiftPages = 2;
+    private static final int RiftStorageSlot = 24;
 
     private MockMenus() {}
 
@@ -51,6 +53,32 @@ final class MockMenus {
 
     static void openBackpack(ServerPlayer player, int page) {
         open(player, "Jumbo Backpack (Slot #" + page + ")", withItems(page));
+    }
+
+    static void openSkyBlockMenu(ServerPlayer player) {
+        SimpleContainer slots = new SimpleContainer(Size);
+        for (int slot = 0; slot < Size; slot++) slots.setItem(slot, named(Items.STAINED_GLASS_PANE.black(), " ", ChatFormatting.WHITE));
+
+        ItemStack entry = named(Items.ENDER_CHEST, "Rift Storage", ChatFormatting.GREEN);
+        entry.set(DataComponents.LORE, new ItemLore(List.of(
+                Component.literal("Store items here, it's free real").withStyle(ChatFormatting.GRAY),
+                Component.literal("estate!").withStyle(ChatFormatting.GRAY),
+                Component.empty(),
+                Component.literal("Click to view!").withStyle(ChatFormatting.YELLOW)
+        )));
+        slots.setItem(RiftStorageSlot, entry);
+        open(player, "SkyBlock Menu", slots);
+    }
+
+    /**
+     * Opens Rift Storage as it looks with a single page.
+     */
+    static void openRiftStorage(ServerPlayer player) {
+        open(player, "Rift Storage", withItems(1));
+    }
+
+    static void openRiftStorage(ServerPlayer player, int page) {
+        open(player, "Rift Storage (" + page + "/" + RiftPages + ")", withItems(page));
     }
 
     private static void open(ServerPlayer player, String title, SimpleContainer slots) {

@@ -8,13 +8,15 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.ContainerScreen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.world.inventory.Slot;
 import org.jspecify.annotations.Nullable;
 
 import java.util.Set;
+import java.util.function.Supplier;
 
 /**
- * Decides what the tooltip of a storage menu slot shows in addition to its normal text.
+ * Decides what the tooltip of a menu slot that opens storage shows in addition to its normal text.
  */
 public final class PreviewTooltip {
     private static final Component NoData = Component.translatable("storagehint.preview.no_data").withStyle(ChatFormatting.GRAY);
@@ -29,7 +31,9 @@ public final class PreviewTooltip {
     private final SnapshotStore store;
     private final ProfileTracker profile;
     private final OtherPreviews others;
+    private final Supplier<@Nullable Component> switchKey;
     private final RowScroll scroll = new RowScroll();
+    private final PageSwitch riftPages = new PageSwitch(StoragePage.Kind.RiftStorage);
 
     private Set<StoragePage.Kind> yielded = Set.of();
     private @Nullable StoragePage scrolledPage;
@@ -40,23 +44,26 @@ public final class PreviewTooltip {
      * @param store supplies snapshots
      * @param profile supplies the active profile
      * @param others tells which pages another mod already previews
+     * @param switchKey supplies the name of the key that switches pages, or {@code null} if it has no key
      */
-    public PreviewTooltip(StorageMenus menus, SnapshotStore store, ProfileTracker profile, OtherPreviews others) {
+    public PreviewTooltip(StorageMenus menus, SnapshotStore store, ProfileTracker profile, OtherPreviews others, Supplier<@Nullable Component> switchKey) {
         this.menus = menus;
         this.store = store;
         this.profile = profile;
         this.others = others;
+        this.switchKey = switchKey;
     }
 
     /**
      * Finds the line to add at the end of a slot's tooltip.
      * @param screen the open screen
      * @param slot the hovered slot
-     * @return why there is no preview, or {@code null} if no explanation is needed
+     * @return why there is no preview, or which of several pages it shows, or {@code null} if neither applies
      */
     public @Nullable Component hint(AbstractContainerScreen<?> screen, Slot slot) {
         StoragePage page = page(screen, slot);
-        if (page == null || StorageMenus.isMissing(page, slot.getItem()) || store.get(page) != null) return null;
+        if (page == null || StorageMenus.isMissing(page, slot.getItem())) return null;
+        if (store.get(page) != null) return riftPages.visible ? pageLine(page) : null;
         return profile.profile() == null ? NoProfile : NoData;
     }
 
@@ -87,6 +94,22 @@ public final class PreviewTooltip {
      */
     public void frameStarted() {
         scroll.visible = false;
+        riftPages.visible = false;
+    }
+
+    /**
+     * Tests whether there is another page to switch to.
+     * @return whether the last frame showed a preview that has one
+     */
+    public boolean canSwitchPage() {
+        return riftPages.visible;
+    }
+
+    /**
+     * Shows the next page, if the last frame showed a preview that has one. The first page follows the last.
+     */
+    public void switchPage() {
+        riftPages.next();
     }
 
     /**
@@ -98,11 +121,12 @@ public final class PreviewTooltip {
     }
 
     /**
-     * Prepares for a newly opened menu: scrolling starts over, and pages that another mod previews are left to it.
+     * Prepares for a newly opened menu: scrolling and page switching start over, and pages that another mod previews are left to it.
      */
     public void menuOpened() {
         resetScroll();
         scroll.visible = false;
+        riftPages.reset();
         yielded = others.activeKinds();
     }
 
@@ -113,8 +137,17 @@ public final class PreviewTooltip {
 
     private @Nullable StoragePage page(AbstractContainerScreen<?> screen, Slot slot) {
         if (!(screen instanceof ContainerScreen container) || slot.container != container.getMenu().getContainer()) return null;
+        if (menus.isRiftStorage(screen, slot.getItem())) return riftPages.shown(page -> store.get(page) != null);
         StoragePage page = StoragePage.atMenuSlot(slot.getContainerSlot());
         return page != null && !yielded.contains(page.kind()) && menus.isStorage(screen) ? page : null;
+    }
+
+    private Component pageLine(StoragePage page) {
+        Component key = switchKey.get();
+        MutableComponent line = key == null
+                ? Component.translatable("storagehint.preview.page", page.number(), page.kind().count)
+                : Component.translatable("storagehint.preview.page.switch", page.number(), page.kind().count, key);
+        return line.withStyle(ChatFormatting.GRAY);
     }
 
     private static boolean isEmptyBackpackSlot(StoragePage page, Slot slot) {

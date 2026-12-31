@@ -15,16 +15,25 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.OptionalInt;
 import java.util.function.BooleanSupplier;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Recognises SkyBlock storage menus by their title and reads what they contain.
  */
 public final class StorageMenus {
+    /**
+     * The page number that follows the title of Rift Storage once it has more than one page.
+     */
+    private static final Pattern NumberedTitle = Pattern.compile("(.*) \\((\\d{1,4})/\\d{1,4}\\)");
+
     private final BooleanSupplier inSkyBlock;
 
     private TitleTemplate storage;
+    private TitleTemplate skyBlockMenu;
     private TitleTemplate enderChest;
     private TitleTemplate backpack;
+    private TitleTemplate riftStorage;
 
     /**
      * Creates a recogniser.
@@ -42,8 +51,10 @@ public final class StorageMenus {
      */
     public void titles(StorageHintConfig config) {
         storage = new TitleTemplate(config.storageTitle());
+        skyBlockMenu = new TitleTemplate(config.skyBlockMenuTitle());
         enderChest = new TitleTemplate(config.enderChestTitle());
         backpack = new TitleTemplate(config.backpackTitle());
+        riftStorage = new TitleTemplate(config.riftStorageTitle());
     }
 
     /**
@@ -61,7 +72,17 @@ public final class StorageMenus {
      * @return whether the screen is the storage menu
      */
     public boolean isStorage(Screen screen) {
-        return screen instanceof ContainerScreen && inSkyBlock.getAsBoolean() && storage.matches(plain(screen.getTitle()));
+        return isMenu(screen, storage);
+    }
+
+    /**
+     * Tests for the entry of the SkyBlock Menu that opens Rift Storage.
+     * @param screen the screen
+     * @param shown an item in the screen
+     * @return whether the item is that entry
+     */
+    public boolean isRiftStorage(Screen screen, ItemStack shown) {
+        return isMenu(screen, skyBlockMenu) && riftStorage.matches(plain(shown.getHoverName()));
     }
 
     /**
@@ -70,12 +91,28 @@ public final class StorageMenus {
      * @return the page, or {@code null} if the screen does not show one
      */
     public @Nullable StoragePage page(Screen screen) {
-        if (!(screen instanceof ContainerScreen) || !inSkyBlock.getAsBoolean()) return null;
-        String title = plain(screen.getTitle());
+        return screen instanceof ContainerScreen && inSkyBlock.getAsBoolean() ? page(plain(screen.getTitle())) : null;
+    }
+
+    /**
+     * Finds the page that a menu title names.
+     */
+    @Nullable StoragePage page(String title) {
         OptionalInt number = enderChest.page(title);
         if (number.isPresent()) return StoragePage.of(StoragePage.Kind.EnderChest, number.getAsInt());
         number = backpack.page(title);
-        return number.isPresent() ? StoragePage.of(StoragePage.Kind.Backpack, number.getAsInt()) : null;
+        if (number.isPresent()) return StoragePage.of(StoragePage.Kind.Backpack, number.getAsInt());
+        return riftStoragePage(title);
+    }
+
+    /**
+     * The title has no page number while Rift Storage has a single page.
+     */
+    private @Nullable StoragePage riftStoragePage(String title) {
+        Matcher numbered = NumberedTitle.matcher(title);
+        boolean hasNumber = numbered.matches();
+        if (!riftStorage.matches(hasNumber ? numbered.group(1) : title)) return null;
+        return StoragePage.of(StoragePage.Kind.RiftStorage, hasNumber ? Integer.parseInt(numbered.group(2)) : 1);
     }
 
     /**
@@ -106,7 +143,12 @@ public final class StorageMenus {
         return switch (page.kind()) {
             case EnderChest -> shown.is(Items.STAINED_GLASS_PANE.red());
             case Backpack -> shown.is(Items.STAINED_GLASS_PANE.brown());
+            case RiftStorage -> false;
         };
+    }
+
+    private boolean isMenu(Screen screen, TitleTemplate title) {
+        return screen instanceof ContainerScreen && inSkyBlock.getAsBoolean() && title.matches(plain(screen.getTitle()));
     }
 
     /**

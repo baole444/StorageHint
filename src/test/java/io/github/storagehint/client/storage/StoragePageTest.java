@@ -11,6 +11,7 @@ class StoragePageTest {
     @Test
     @DisplayName("Storage menu slots map to pages")
     void menuSlots() {
+        assertNull(StoragePage.atMenuSlot(0));
         assertNull(StoragePage.atMenuSlot(8));
         assertEquals(new StoragePage(Kind.EnderChest, 1), StoragePage.atMenuSlot(9));
         assertEquals(new StoragePage(Kind.EnderChest, 9), StoragePage.atMenuSlot(17));
@@ -27,5 +28,6 @@ class StoragePageTest {
         assertNull(StoragePage.of(Kind.EnderChest, 0));
         assertNull(StoragePage.of(Kind.EnderChest, 10));
         assertNull(StoragePage.of(Kind.Backpack, 19));
+        assertNull(StoragePage.of(Kind.RiftStorage, 3));
     }
 }

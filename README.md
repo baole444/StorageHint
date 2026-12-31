@@ -12,6 +12,8 @@
 
 Open a storage page once. Upon closing it, the mod saves its items locally, separately for each account and SkyBlock profile. A page that have not opened yet shows "No preview data" instead.
 
+Hover a page in the `Storage` menu to see its preview. In the Rift, hover the Rift Storage icon in the SkyBlock Menu instead. If Rift Storage has two saved pages, press the right arrow key while the preview is shown to switch between them.
+
 A preview is the last state the storage was opened. If a co-op member changes a page, open it again to refresh the preview.
 
 The mod only works while you are playing SkyBlock, which it tells from the title of the sidebar. If Hypixel's own [Hypixel Mod API](https://modrinth.com/mod/hypixel-mod-api) is installed, the mod uses its answer instead, which is more reliable. In lobbies and other games it saves and shows nothing.
@@ -35,7 +37,8 @@ If the mod cannot read that file, it uses the default settings and keeps a copy 
 - **Preview style:** a grid like the real page, or a compact row of icons.
 - **Item names:** list one item per row with its name in compact view.
 - **View all:** show as many rows as fit on the screen in compact view. Scroll with the mouse wheel to see any others.
-- **Menu titles, profile message and sidebar title:** change these if Hypixel renames them. In titles, `{page}` is the page number and `*` is any text. A title can have up to three `*`.
+- **Switch preview page:** the key that switches between the pages of Rift Storage. Change it in the game's own controls, under Storage Hint. It only works while a preview with another page is shown.
+- **Menu titles, profile message and sidebar title:** change these if Hypixel renames them. In titles, `{page}` is the page number and `*` is any text. The Rift Storage title has no page number. A title can have up to three `*`. The button beside each field restores its default.
 
 ## Commands
 
@@ -61,7 +64,7 @@ Minecraft 26.3, Fabric Loader and Fabric API. Mod Menu and the Hypixel Mod API a
 
 ## Disclosure
 
-This project is create with personal interest only and has no plan to be published in the future. AI had been used in implementing the design while the asset (icon) is handmade. 
+This project is create with personal interest only and has no plan to be published in the future. AI had been used in implementing the design. All assets (icons) are handmade. 
 
 ## Licence
 

@@ -28,8 +28,9 @@ import java.util.function.BiConsumer;
 /**
  * Imitates what SkyBlock sends about a player's profile and storage, so the mod can be tried without the real server.
  * <p>
- * Players can use {@code /storage}, {@code /enderchest <page>} and {@code /backpack <page>}. {@code /switch} imitates a move to
- * another Hypixel server. The system property {@code mockserver.script} lists steps to run for each player who connects, for
+ * Players can use {@code /storage}, {@code /enderchest <page>} and {@code /backpack <page>}. {@code /skyblockmenu} opens the
+ * menu that leads to Rift Storage, and {@code /riftstorage [page]} opens Rift Storage, which has a single page if no page is
+ * given. {@code /switch} imitates a move to another Hypixel server. The system property {@code mockserver.script} lists steps to run for each player who connects, for
  * example {@code enderchest 1,close,switch,storage}.
  * The step {@code sidebar <title>} changes the title of the sidebar, as if the player had moved to another game, and
  * {@code game <type>} changes the game that the Hypixel Mod API names, for example {@code game HOUSING}.
@@ -63,12 +64,20 @@ public final class MockServer implements DedicatedServerModInitializer {
                 MockMenus.openStorage(context.getSource().getPlayerOrException());
                 return 1;
             }));
+            dispatcher.register(Commands.literal("skyblockmenu").executes(context -> {
+                MockMenus.openSkyBlockMenu(context.getSource().getPlayerOrException());
+                return 1;
+            }));
             dispatcher.register(Commands.literal("switch").executes(context -> {
                 moves.start(context.getSource().getPlayerOrException());
                 return 1;
             }));
             dispatcher.register(pageCommand("enderchest", MockMenus::openEnderChest));
             dispatcher.register(pageCommand("backpack", MockMenus::openBackpack));
+            dispatcher.register(pageCommand("riftstorage", MockMenus::openRiftStorage).executes(context -> {
+                MockMenus.openRiftStorage(context.getSource().getPlayerOrException());
+                return 1;
+            }));
         });
     }
 
@@ -131,6 +140,11 @@ public final class MockServer implements DedicatedServerModInitializer {
             case "storage" -> MockMenus.openStorage(player);
             case "enderchest" -> MockMenus.openEnderChest(player, Integer.parseInt(words[1]));
             case "backpack" -> MockMenus.openBackpack(player, Integer.parseInt(words[1]));
+            case "skyblockmenu" -> MockMenus.openSkyBlockMenu(player);
+            case "riftstorage" -> {
+                if (argument.isEmpty()) MockMenus.openRiftStorage(player);
+                else MockMenus.openRiftStorage(player, Integer.parseInt(argument));
+            }
             case "sidebar" -> showSidebar(player.level().getServer(), argument);
             case "game" -> modApi.game(player, argument);
             case "close" -> player.closeContainer();

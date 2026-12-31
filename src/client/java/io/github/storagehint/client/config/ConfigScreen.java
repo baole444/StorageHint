@@ -8,8 +8,11 @@ import net.minecraft.client.gui.layouts.LinearLayout;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import org.jspecify.annotations.Nullable;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.function.Predicate;
 
 /**
@@ -20,6 +23,13 @@ public final class ConfigScreen extends Screen {
     private static final int LabelWidth = 120;
     private static final int FieldWidth = 170;
     private static final int WidgetHeight = 20;
+    private static final int ResetWidth = 20;
+    /**
+     * Half the size of the image, so that its pixels stay even at GUI scales 2 and 4.
+     */
+    private static final int ResetIconSize = 14;
+    private static final float DisabledAlpha = 0.5F;
+    private static final Identifier ResetIcon = Identifier.fromNamespaceAndPath(StorageHintClient.ModId, "icon/reset");
     private static final int FooterButtonWidth = 96;
     private static final int Spacing = 4;
     private static final int SectionGap = 8;
@@ -35,6 +45,7 @@ public final class ConfigScreen extends Screen {
 
     private final @Nullable Screen parent;
     private final HeaderAndFooterLayout layout = new HeaderAndFooterLayout(this);
+    private final List<FieldReset> resets = new ArrayList<>();
 
     private StorageHintConfig draft = StorageHintClient.config();
 
@@ -42,14 +53,26 @@ public final class ConfigScreen extends Screen {
     private CycleButton<Boolean> viewAll;
     private CycleButton<Boolean> itemNames;
     private EditBox storageTitle;
+    private EditBox skyBlockMenuTitle;
     private EditBox enderChestTitle;
     private EditBox backpackTitle;
+    private EditBox riftStorageTitle;
     private EditBox profileIdPrefix;
     private EditBox sidebarTitle;
     private Button done;
     private ScrollableLayout contents;
     private SamplePreview sample;
     private boolean wide;
+
+    /**
+     * A button that puts the default back into a text field.
+     */
+    private record FieldReset(Button button, EditBox field, String original) {
+        private void update() {
+            button.active = !field.getValue().strip().equals(original);
+            button.setAlpha(button.active ? 1 : DisabledAlpha);
+        }
+    }
 
     /**
      * Creates the screen.
@@ -63,6 +86,7 @@ public final class ConfigScreen extends Screen {
     @Override
     protected void init() {
         layout.removeChildren();
+        resets.clear();
         layout.addTitleHeader(title, font);
 
         style = CycleButton.builder(ConfigScreen::styleName, draft.previewStyle())
@@ -75,8 +99,10 @@ public final class ConfigScreen extends Screen {
         wide = isWide();
         enableCompactOptions();
         storageTitle = textField("storage_title", "storage_title.tooltip", draft.storageTitle());
+        skyBlockMenuTitle = textField("skyblock_menu_title", "skyblock_menu_title.tooltip", draft.skyBlockMenuTitle());
         enderChestTitle = textField("ender_chest_title", "page_title.tooltip", draft.enderChestTitle());
         backpackTitle = textField("backpack_title", "page_title.tooltip", draft.backpackTitle());
+        riftStorageTitle = textField("rift_storage_title", "rift_storage_title.tooltip", draft.riftStorageTitle());
         profileIdPrefix = textField("profile_id_prefix", "profile_id_prefix.tooltip", draft.profileIdPrefix());
         sidebarTitle = textField("sidebar_title", "sidebar_title.tooltip", draft.sidebarTitle());
 
@@ -88,11 +114,13 @@ public final class ConfigScreen extends Screen {
         addRow(rows, "view_all", viewAll);
         if (!wide) rows.addChild(sample, rows.newCellSettings().paddingTop(SampleGap));
         addSection(rows, "section.detection");
-        addRow(rows, "storage_title", storageTitle);
-        addRow(rows, "ender_chest_title", enderChestTitle);
-        addRow(rows, "backpack_title", backpackTitle);
-        addRow(rows, "profile_id_prefix", profileIdPrefix);
-        addRow(rows, "sidebar_title", sidebarTitle);
+        addTextRow(rows, "storage_title", storageTitle, StorageHintConfig.Default.storageTitle());
+        addTextRow(rows, "skyblock_menu_title", skyBlockMenuTitle, StorageHintConfig.Default.skyBlockMenuTitle());
+        addTextRow(rows, "ender_chest_title", enderChestTitle, StorageHintConfig.Default.enderChestTitle());
+        addTextRow(rows, "backpack_title", backpackTitle, StorageHintConfig.Default.backpackTitle());
+        addTextRow(rows, "rift_storage_title", riftStorageTitle, StorageHintConfig.Default.riftStorageTitle());
+        addTextRow(rows, "profile_id_prefix", profileIdPrefix, StorageHintConfig.Default.profileIdPrefix());
+        addTextRow(rows, "sidebar_title", sidebarTitle, StorageHintConfig.Default.sidebarTitle());
 
         contents = new ScrollableLayout(minecraft, rows, layout.getContentHeight());
         contents.setScrollbarSpacing(ScrollbarSpace);
@@ -165,8 +193,10 @@ public final class ConfigScreen extends Screen {
                 viewAll.getValue(),
                 itemNames.getValue(),
                 storageTitle.getValue().strip(),
+                skyBlockMenuTitle.getValue().strip(),
                 enderChestTitle.getValue().strip(),
                 backpackTitle.getValue().strip(),
+                riftStorageTitle.getValue().strip(),
                 profileIdPrefix.getValue().strip(),
                 sidebarTitle.getValue().strip()
         );
@@ -174,11 +204,14 @@ public final class ConfigScreen extends Screen {
 
     private void validate() {
         boolean valid = check(storageTitle, TitleTemplate::isPlainTemplate);
+        valid &= check(skyBlockMenuTitle, TitleTemplate::isPlainTemplate);
         valid &= check(enderChestTitle, TitleTemplate::isPageTemplate);
         valid &= check(backpackTitle, TitleTemplate::isPageTemplate);
+        valid &= check(riftStorageTitle, TitleTemplate::isPlainTemplate);
         valid &= check(profileIdPrefix, prefix -> !prefix.isBlank());
         valid &= check(sidebarTitle, TitleTemplate::isPlainTemplate);
         done.active = valid;
+        resets.forEach(FieldReset::update);
     }
 
     private static boolean check(EditBox field, Predicate<String> valid) {
@@ -207,7 +240,7 @@ public final class ConfigScreen extends Screen {
     }
 
     private EditBox textField(String name, String tooltip, String value) {
-        EditBox field = new EditBox(font, FieldWidth, WidgetHeight, text(name));
+        EditBox field = new EditBox(font, FieldWidth - Spacing - ResetWidth, WidgetHeight, text(name));
         field.setMaxLength(MaxTextLength);
         field.setValue(value);
         field.setTooltip(Tooltip.create(text(tooltip)));
@@ -220,10 +253,21 @@ public final class ConfigScreen extends Screen {
         rows.addChild(new StringWidget(heading, font), rows.newCellSettings().paddingTop(SectionGap));
     }
 
-    private void addRow(LinearLayout rows, String name, AbstractWidget field) {
+    private void addTextRow(LinearLayout rows, String name, EditBox field, String original) {
+        Button reset = SpriteIconButton.builder(text("reset_field"), _ -> field.setValue(original), true)
+                .size(ResetWidth, WidgetHeight)
+                .sprite(ResetIcon, ResetIconSize, ResetIconSize)
+                .withTootip()
+                .build();
+        resets.add(new FieldReset(reset, field, original));
+        addRow(rows, name, field).addChild(reset);
+    }
+
+    private LinearLayout addRow(LinearLayout rows, String name, AbstractWidget field) {
         LinearLayout row = rows.addChild(LinearLayout.horizontal().spacing(Spacing));
         row.addChild(new StringWidget(LabelWidth, WidgetHeight, text(name), font));
         row.addChild(field);
+        return row;
     }
 
     private static Component styleName(PreviewStyle style) {

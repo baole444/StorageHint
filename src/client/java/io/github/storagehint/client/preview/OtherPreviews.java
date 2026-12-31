@@ -15,22 +15,27 @@ import java.util.function.Predicate;
  */
 public final class OtherPreviews {
     /**
+     * The pages that the storage menu lists. No known mod previews Rift Storage from its menu entry.
+     */
+    private static final Set<StoragePage.Kind> StorageMenuPages = EnumSet.of(StoragePage.Kind.EnderChest, StoragePage.Kind.Backpack);
+
+    /**
      * The storage features of other mods that this mod gives way to.
      */
     public static final List<Feature> Known = List.of(
-            new Feature("skyblocker", EnumSet.allOf(StoragePage.Kind.class), List.of(
+            new Feature("skyblocker", StorageMenuPages, List.of(
                     new Setting("de.hysky.skyblocker.config.SkyblockerConfigManager", "get", "uiAndVisuals", "storageOverlay", "enabled")
             )),
-            new Feature("skyblocker", EnumSet.allOf(StoragePage.Kind.class), List.of(
+            new Feature("skyblocker", StorageMenuPages, List.of(
                     new Setting("de.hysky.skyblocker.config.SkyblockerConfigManager", "get", "uiAndVisuals", "backpackPreviewWithoutShift")
             )),
-            new Feature("skyocean", EnumSet.allOf(StoragePage.Kind.class), List.of(
+            new Feature("skyocean", StorageMenuPages, List.of(
                     new Setting("me.owdding.skyocean.config.features.lorecleanup.LoreModifierConfig", "INSTANCE", "getEnableStoragePreview")
             )),
-            new Feature("enhanced_storage", EnumSet.allOf(StoragePage.Kind.class), List.of(
+            new Feature("enhanced_storage", StorageMenuPages, List.of(
                     new Setting("com.github.kdgaming0.enhancedstorage.config.EnhancedStorageConfig", "enableOverlay")
             )),
-            new Feature("skysoft", EnumSet.allOf(StoragePage.Kind.class), List.of(
+            new Feature("skysoft", StorageMenuPages, List.of(
                     skysoft("storageOverlay", "enabled")
             )),
             new Feature("skysoft", EnumSet.of(StoragePage.Kind.EnderChest), List.of(
@@ -67,7 +72,7 @@ public final class OtherPreviews {
                 value = readMember(type, value, member);
                 type = value.getClass();
             }
-            return (boolean) value;
+            return value != null && (boolean) value;
         }
 
         private static Object readMember(Class<?> type, @Nullable Object owner, String member) throws ReflectiveOperationException {
