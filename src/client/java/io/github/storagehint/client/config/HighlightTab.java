@@ -23,7 +23,7 @@ final class HighlightTab extends SettingsTab {
      * Shows together with the settings it follows, even in the smallest window.
      */
     private static final int NarrowSampleRows = 1;
-    private static final int IntensityStep = 5;
+    private static final int IntensityStep = 1;
     private static final int IntervalStep = 100;
     private static final double Second = 1000;
 
