@@ -1,41 +1,65 @@
 package io.github.storagehint.client.highlight;
 
+import java.util.Locale;
+
 /**
  * How highlights are shown over an item.
  */
 public enum HighlightStyle {
     /**
+     * Hidden, together with the list of highlighted items.
+     */
+    Off,
+    /**
      * Always visible.
      */
     Steady,
     /**
-     * Visible for half a second, then hidden for half a second.
+     * Visible for half of the interval, then hidden for the other half.
      */
     Blink,
     /**
-     * Fades in and out.
+     * Fades in and out once in every interval.
      */
     Pulse;
 
-    private static final double Normal = 0.5;
-    private static final long BlinkTime = 500;
-    private static final long PulseTime = 1500;
-    private static final double PulseMin = 0.15;
-    private static final double PulseMax = 0.65;
+    /**
+     * The lower-case name, as used in commands and translation keys.
+     */
+    public final String id = name().toLowerCase(Locale.ROOT);
 
     /**
-     * Returns how opaque highlights are at a given time. All highlights change together.
-     * @param time the time in milliseconds
-     * @return the opacity, from 0 to 1
+     * The lowest intensity percentage. Anything weaker is hard to see.
      */
-    public double opacity(long time) {
+    public static final int MinIntensity = 20;
+    /**
+     * The highest intensity percentage. Anything stronger hides the item.
+     */
+    public static final int MaxIntensity = 86;
+    /**
+     * The shortest interval in milliseconds. Faster flashing can be harmful to people with photosensitive epilepsy.
+     */
+    public static final int MinInterval = 500;
+    /**
+     * The longest interval in milliseconds. Anything slower hardly seems to change.
+     */
+    public static final int MaxInterval = 5000;
+
+    private static final double PulseMin = 0.25;
+
+    /**
+     * Returns how strong highlights are at a given time. All highlights change together.
+     * @param time the time in milliseconds
+     * @param interval how long it takes to hide and show again, or to fade in and out, in milliseconds
+     * @return the strength, from 0 for hidden to 1 for the full intensity
+     */
+    public double strength(long time, int interval) {
+        double phase = (double) (time % interval) / interval;
         return switch (this) {
-            case Steady -> Normal;
-            case Blink -> time / BlinkTime % 2 == 0 ? Normal : 0;
-            case Pulse -> {
-                double phase = (double) (time % PulseTime) / PulseTime;
-                yield PulseMin + (PulseMax - PulseMin) * (1 - Math.cos(phase * 2 * Math.PI)) / 2;
-            }
+            case Off -> 0;
+            case Steady -> 1;
+            case Blink -> phase < 0.5 ? 1 : 0;
+            case Pulse -> PulseMin + (1 - PulseMin) * (1 - Math.cos(phase * 2 * Math.PI)) / 2;
         };
     }
 }

@@ -32,7 +32,7 @@ import java.util.function.Predicate;
  * @param item the ID of the Minecraft item it is made of
  * @param model the ID of its own item model, or {@code null} if it looks like the Minecraft item
  * @param skin the hash of its head texture, or {@code null} if it has none
- * @param colour the dye colour as RGB, or {@code null} if it is not dyed
+ * @param color the dye colour as RGB, or {@code null} if it is not dyed
  * @param glint whether it glows like an enchanted item
  * @param plain whether it is the SkyBlock version of an ordinary Minecraft item
  */
@@ -42,7 +42,7 @@ public record SkyBlockItem(
         String item,
         @Nullable String model,
         @Nullable String skin,
-        @Nullable Integer colour,
+        @Nullable Integer color,
         boolean glint,
         boolean plain
 ) {
@@ -65,7 +65,7 @@ public record SkyBlockItem(
                 .withHidden(DataComponents.DYED_COLOR, true)
                 .withHidden(DataComponents.POTION_CONTENTS, true));
         if (glint) stack.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
-        if (colour != null) stack.set(DataComponents.DYED_COLOR, new DyedItemColor(colour));
+        if (color != null) stack.set(DataComponents.DYED_COLOR, new DyedItemColor(color));
         if (skin != null) stack.set(DataComponents.PROFILE, profile(skin));
         Identifier look = model == null ? null : Identifier.tryParse(model);
         if (look != null && hasModel.test(look)) stack.set(DataComponents.ITEM_MODEL, look);

@@ -5,6 +5,7 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.tree.CommandNode;
 import io.github.storagehint.client.config.PreviewStyle;
 import io.github.storagehint.client.config.StorageHintConfig;
+import io.github.storagehint.client.highlight.HighlightStyle;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
@@ -35,7 +36,7 @@ class StorageHintCommandTest {
 
     @BeforeEach
     void register() {
-        new StorageHintCommand(() -> config, changed -> config = changed).register(dispatcher);
+        new StorageHintCommand(() -> config, changed -> config = changed, true).register(dispatcher);
     }
 
     @Test
@@ -68,9 +69,41 @@ class StorageHintCommandTest {
     }
 
     @Test
+    @DisplayName("Highlight command changes only its style")
+    void highlight() throws CommandSyntaxException {
+        for (HighlightStyle style : HighlightStyle.values()) {
+            dispatcher.execute("storagehint highlight " + style.id, source);
+            assertEquals(StorageHintConfig.Default.withHighlightStyle(style), config);
+        }
+    }
+
+    @Test
+    @DisplayName("Items command changes only its setting")
+    void items() throws CommandSyntaxException {
+        dispatcher.execute("storagehint items off", source);
+        assertEquals(StorageHintConfig.Default.withSkyBlockItems(false), config);
+
+        dispatcher.execute("storagehint items on", source);
+        assertEquals(StorageHintConfig.Default, config);
+    }
+
+    @Test
+    @DisplayName("Highlight commands tell if JEI and REI are missing")
+    void missingViewer() throws CommandSyntaxException {
+        CommandDispatcher<FabricClientCommandSource> withoutViewer = new CommandDispatcher<>();
+        new StorageHintCommand(() -> config, changed -> config = changed, false).register(withoutViewer);
+        for (String command : List.of("highlight", "highlight pulse", "items", "items off")) {
+            dispatcher.execute("storagehint " + command, source);
+            int parts = messages.getLast().getSiblings().size();
+            withoutViewer.execute("storagehint " + command, source);
+            assertTrue(messages.getLast().getSiblings().size() > parts, command);
+        }
+    }
+
+    @Test
     @DisplayName("Commands without a value change nothing")
     void showOnly() throws CommandSyntaxException {
-        for (String command : List.of("style", "compact-view", "compact-view name", "compact-view view-all", "help")) {
+        for (String command : List.of("style", "compact-view", "compact-view name", "compact-view view-all", "highlight", "items", "help")) {
             messages.clear();
             dispatcher.execute("storagehint " + command, source);
             assertEquals(StorageHintConfig.Default, config, command);

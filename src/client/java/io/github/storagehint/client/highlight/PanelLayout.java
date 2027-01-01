@@ -17,6 +17,7 @@ record PanelLayout(Area area, boolean expanded, int count, int firstRow) {
     static final int ToggleHeight = 14;
     static final int DeleteSize = 14;
     static final int SwatchSize = 10;
+    static final int SettingsSize = 14;
     static final int ContainerGap = 4;
     /**
      * The height of the corner at the bottom left of the screen, where JEI and REI always have buttons.
@@ -25,7 +26,10 @@ record PanelLayout(Area area, boolean expanded, int count, int firstRow) {
 
     private static final int MinExpandedWidth = 60;
     private static final int Padding = 2;
-    private static final int ClearHeight = 16;
+    /**
+     * The height of the part below the entries.
+     */
+    private static final int FooterHeight = SettingsSize + Padding * 2;
 
     /**
      * A part of the screen.
@@ -63,9 +67,13 @@ record PanelLayout(Area area, boolean expanded, int count, int firstRow) {
         /**
          * The colour of an entry, which opens the colour picker.
          */
-        Colour,
+        Color,
         Delete,
         ClearAll,
+        /**
+         * The button that opens the settings.
+         */
+        Settings,
         /**
          * Any other place in the panel.
          */
@@ -103,8 +111,7 @@ record PanelLayout(Area area, boolean expanded, int count, int firstRow) {
      * Returns the number of rows that fit.
      */
     int rows() {
-        int height = area.height - ToggleHeight - (expanded ? ClearHeight : Padding);
-        return Math.max(0, height / RowHeight);
+        return Math.max(0, (area.height - ToggleHeight - FooterHeight) / RowHeight);
     }
 
     /**
@@ -156,7 +163,16 @@ record PanelLayout(Area area, boolean expanded, int count, int firstRow) {
     }
 
     Area clearAll() {
-        return new Area(area.x + Padding, area.bottom() - ClearHeight + 1, area.width - Padding * 2, ClearHeight - Padding - 1);
+        int x = area.x + Padding;
+        return new Area(x, settings().y, settings().x - Padding - x, SettingsSize);
+    }
+
+    /**
+     * Returns where the settings button is: below the delete buttons, or in the middle of a collapsed panel.
+     */
+    Area settings() {
+        int x = expanded ? area.right() - Padding * 2 - SettingsSize : area.x + (area.width - SettingsSize) / 2;
+        return new Area(x, area.bottom() - Padding - SettingsSize, SettingsSize, SettingsSize);
     }
 
     /**
@@ -166,13 +182,13 @@ record PanelLayout(Area area, boolean expanded, int count, int firstRow) {
     @Nullable Hit hit(double x, double y) {
         if (!area.contains(x, y)) return null;
         if (toggle().contains(x, y)) return new Hit(Part.Toggle, -1);
+        if (settings().contains(x, y)) return new Hit(Part.Settings, -1);
         if (expanded && count > 0 && clearAll().contains(x, y)) return new Hit(Part.ClearAll, -1);
-
         int row = Math.floorDiv((int) y - row(0).y, RowHeight);
         if (row < 0 || row >= shown()) return new Hit(Part.Background, -1);
         Part part = Part.Entry;
         if (expanded && delete(row).contains(x, y)) part = Part.Delete;
-        else if (expanded && swatch(row).contains(x, y)) part = Part.Colour;
+        else if (expanded && swatch(row).contains(x, y)) part = Part.Color;
         return new Hit(part, firstRow + row);
     }
 }

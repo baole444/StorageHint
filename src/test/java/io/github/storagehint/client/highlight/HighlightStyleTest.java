@@ -9,27 +9,37 @@ class HighlightStyleTest {
     private static final double Tolerance = 1e-9;
 
     @Test
+    @DisplayName("Highlight that is off never shows")
+    void off() {
+        for (long time = 0; time < 3000; time += 50) assertEquals(0, HighlightStyle.Off.strength(time, 1000));
+    }
+
+    @Test
     @DisplayName("Steady highlight never changes")
     void steady() {
-        for (long time = 0; time < 3000; time += 50) assertEquals(0.5, HighlightStyle.Steady.opacity(time));
+        for (long time = 0; time < 3000; time += 50) assertEquals(1, HighlightStyle.Steady.strength(time, 1000));
     }
 
     @Test
-    @DisplayName("Blinking highlight turns off and on again")
+    @DisplayName("Blinking highlight hides for half the interval")
     void blink() {
-        assertEquals(0.5, HighlightStyle.Blink.opacity(0));
-        assertEquals(0.5, HighlightStyle.Blink.opacity(499));
-        assertEquals(0, HighlightStyle.Blink.opacity(500));
-        assertEquals(0, HighlightStyle.Blink.opacity(999));
-        assertEquals(0.5, HighlightStyle.Blink.opacity(1000));
+        for (int interval : new int[]{HighlightStyle.MinInterval, 1000, HighlightStyle.MaxInterval}) {
+            assertEquals(1, HighlightStyle.Blink.strength(0, interval));
+            assertEquals(1, HighlightStyle.Blink.strength(interval / 2 - 1, interval));
+            assertEquals(0, HighlightStyle.Blink.strength(interval / 2, interval));
+            assertEquals(0, HighlightStyle.Blink.strength(interval - 1, interval));
+            assertEquals(1, HighlightStyle.Blink.strength(interval, interval));
+        }
     }
 
     @Test
-    @DisplayName("Pulsing highlight fades between its limits")
+    @DisplayName("Pulsing highlight is strongest at half time")
     void pulse() {
-        assertEquals(0.15, HighlightStyle.Pulse.opacity(0), Tolerance);
-        assertEquals(0.4, HighlightStyle.Pulse.opacity(375), Tolerance);
-        assertEquals(0.65, HighlightStyle.Pulse.opacity(750), Tolerance);
-        assertEquals(0.15, HighlightStyle.Pulse.opacity(1500), Tolerance);
+        for (int interval : new int[]{HighlightStyle.MinInterval, 1500, HighlightStyle.MaxInterval}) {
+            assertEquals(0.25, HighlightStyle.Pulse.strength(0, interval), Tolerance);
+            assertEquals(0.625, HighlightStyle.Pulse.strength(interval / 4, interval), 0.01);
+            assertEquals(1, HighlightStyle.Pulse.strength(interval / 2, interval), Tolerance);
+            assertEquals(0.25, HighlightStyle.Pulse.strength(interval, interval), Tolerance);
+        }
     }
 }

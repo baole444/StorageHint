@@ -18,10 +18,10 @@ import java.util.Optional;
  * An item to highlight.
  * @param id the SkyBlock ID, or the ID of a Minecraft item, which stands for every SkyBlock item made of it
  * @param icon the item to show in the list
- * @param colour the highlight colour as RGB
+ * @param color the highlight colour as RGB
  */
-public record HighlightEntry(String id, ItemStack icon, int colour) {
-    private static final int MaxColour = 0xFFFFFF;
+public record HighlightEntry(String id, ItemStack icon, int color) {
+    private static final int MaxColor = 0xFFFFFF;
     private static final List<DataComponentType<?>> IconDetails = List.of(
             DataComponents.CUSTOM_NAME,
             DataComponents.ITEM_MODEL,
@@ -34,15 +34,15 @@ public record HighlightEntry(String id, ItemStack icon, int colour) {
      * Creates an entry from an item, of which only the look and the name are kept.
      * @param id the ID to highlight
      * @param stack the item
-     * @param colour the highlight colour as RGB
+     * @param color the highlight colour as RGB
      * @return the entry
      */
-    public static HighlightEntry of(String id, ItemStack stack, int colour) {
+    public static HighlightEntry of(String id, ItemStack stack, int color) {
         ItemStack icon = new ItemStack(stack.typeHolder());
         for (DataComponentType<?> detail : IconDetails) {
             if (stack.hasNonDefault(detail)) icon.copyFrom(detail, stack);
         }
-        return new HighlightEntry(id, icon, colour);
+        return new HighlightEntry(id, icon, color);
     }
 
     /**
@@ -61,7 +61,7 @@ public record HighlightEntry(String id, ItemStack icon, int colour) {
     JsonObject write(DynamicOps<JsonElement> ops) {
         JsonObject saved = new JsonObject();
         saved.addProperty("id", id);
-        saved.addProperty("colour", String.format("#%06X", colour));
+        saved.addProperty("color", String.format("#%06X", color));
         ItemStack.CODEC.encodeStart(ops, icon).ifSuccess(item -> saved.add("icon", item));
         return saved;
     }
@@ -74,17 +74,16 @@ public record HighlightEntry(String id, ItemStack icon, int colour) {
      * @throws JsonParseException if the ID or colour is missing or invalid
      */
     static HighlightEntry read(JsonElement saved, DynamicOps<JsonElement> ops) {
-        if (!(saved instanceof JsonObject entry) || !(entry.get("id") instanceof JsonPrimitive id) || !(entry.get("colour") instanceof JsonPrimitive colour)) {
+        if (!(saved instanceof JsonObject entry) || !(entry.get("id") instanceof JsonPrimitive id) || !(entry.get("color") instanceof JsonPrimitive color)) {
             throw new JsonParseException("Incomplete highlight: " + saved);
         }
-
         try {
-            int rgb = Integer.decode(colour.getAsString());
-            if (rgb < 0 || rgb > MaxColour) throw new JsonParseException("Invalid colour: " + colour);
+            int rgb = Integer.decode(color.getAsString());
+            if (rgb < 0 || rgb > MaxColor) throw new JsonParseException("Invalid color: " + color);
             Optional<ItemStack> icon = Optional.ofNullable(entry.get("icon")).flatMap(item -> ItemStack.CODEC.parse(ops, item).result());
             return new HighlightEntry(id.getAsString(), icon.orElseGet(() -> unknown(id.getAsString())), rgb);
         } catch (NumberFormatException e) {
-            throw new JsonParseException("Invalid colour: " + colour, e);
+            throw new JsonParseException("Invalid color: " + color, e);
         }
     }
 

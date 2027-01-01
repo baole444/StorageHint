@@ -24,7 +24,7 @@ public final class HighlightColors {
 
     private static final List<Candidate> Candidates = candidates();
 
-    private record Candidate(int colour, Lab lab) {
+    private record Candidate(int color, Lab lab) {
         /**
          * Returns the distance to the most similar of some colours.
          */
@@ -37,10 +37,10 @@ public final class HighlightColors {
      * A colour in OKLab, where equal distances look about equally different.
      */
     private record Lab(double lightness, double a, double b) {
-        private static Lab of(int colour) {
-            double red = linear(colour >> 16 & 0xFF);
-            double green = linear(colour >> 8 & 0xFF);
-            double blue = linear(colour & 0xFF);
+        private static Lab of(int color) {
+            double red = linear(color >> 16 & 0xFF);
+            double green = linear(color >> 8 & 0xFF);
+            double blue = linear(color & 0xFF);
             double l = Math.cbrt(0.4122214708 * red + 0.5363325363 * green + 0.0514459929 * blue);
             double m = Math.cbrt(0.2119034982 * red + 0.6806995451 * green + 0.1073969566 * blue);
             double s = Math.cbrt(0.0883024619 * red + 0.2817188376 * green + 0.6299787005 * blue);
@@ -70,10 +70,9 @@ public final class HighlightColors {
      * @return the colour
      */
     public static int next(Collection<Integer> used) {
-        for (int colour : Starting) {
-            if (!used.contains(colour)) return colour;
+        for (int color : Starting) {
+            if (!used.contains(color)) return color;
         }
-
         List<Lab> taken = used.stream().map(Lab::of).toList();
         Candidate best = Candidates.getFirst();
         double bestDistance = -1;
@@ -83,16 +82,16 @@ public final class HighlightColors {
             best = candidate;
             bestDistance = distance;
         }
-        return best.colour;
+        return best.color;
     }
 
     private static List<Candidate> candidates() {
         List<Candidate> candidates = new ArrayList<>();
         for (int hue = 0; hue < Hues; hue++) {
             for (float[] variant : SaturationAndBrightness) {
-                int colour = Mth.hsvToRgb((float) hue / Hues, variant[0], variant[1]) & 0xFFFFFF;
-                Lab lab = Lab.of(colour);
-                if (lab.lightness >= MinLightness) candidates.add(new Candidate(colour, lab));
+                int color = Mth.hsvToRgb((float) hue / Hues, variant[0], variant[1]) & 0xFFFFFF;
+                Lab lab = Lab.of(color);
+                if (lab.lightness >= MinLightness) candidates.add(new Candidate(color, lab));
             }
         }
         return List.copyOf(candidates);

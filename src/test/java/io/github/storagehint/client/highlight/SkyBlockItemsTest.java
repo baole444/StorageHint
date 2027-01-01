@@ -64,7 +64,7 @@ class SkyBlockItemsTest {
     }
 
     @Test
-    @DisplayName("Attribute shard is recognised by its name")
+    @DisplayName("Attribute shard is recognized by its name")
     void shardName() {
         SkyBlockItems list = new SkyBlockItems(List.of(new SkyBlockItem("ATTRIBUTE_SHARD_ALMIGHTY;1", "§6Molthorn Shard", "minecraft:player_head", null, null, null, false, false)));
 

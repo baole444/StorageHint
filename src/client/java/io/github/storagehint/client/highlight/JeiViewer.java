@@ -35,7 +35,7 @@ public final class JeiViewer implements IModPlugin, ItemViewer {
      */
     @Override
     public void registerItemSubtypes(ISubtypeRegistration registration) {
-        if (StorageHintClient.notOnHypixel()) return;
+        if (ViewerItems.isOff()) return;
         SkyBlockItems list = SkyBlockItems.bundled();
         list.items.stream().map(SkyBlockItem::item).distinct().map(Identifier::parse).flatMap(item -> BuiltInRegistries.ITEM.getOptional(item).stream())
                 .forEach(item -> registration.registerSubtypeInterpreter(item, (stack, _) -> list.id(stack)));
@@ -58,7 +58,7 @@ public final class JeiViewer implements IModPlugin, ItemViewer {
     public void onRuntimeAvailable(IJeiRuntime runtime) {
         gui = runtime.getGuiRuntime();
         Active.add(this);
-        if (StorageHintClient.notOnHypixel()) return;
+        if (ViewerItems.isOff()) return;
         IIngredientManager items = runtime.getIngredientManager();
         Collection<ItemStack> listed = items.getAllItemStacks();
         List<ItemStack> missing = ViewerItems.missing(listed.stream());

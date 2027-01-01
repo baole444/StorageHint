@@ -7,6 +7,7 @@ import io.github.storagehint.client.StorageHintClient;
 import io.github.storagehint.client.config.ConfigScreen;
 import io.github.storagehint.client.config.PreviewStyle;
 import io.github.storagehint.client.config.StorageHintConfig;
+import io.github.storagehint.client.highlight.HighlightStyle;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 import net.fabricmc.loader.api.FabricLoader;
 import net.fabricmc.loader.api.metadata.ModMetadata;
@@ -34,15 +35,18 @@ public final class StorageHintCommand {
 
     private final Supplier<StorageHintConfig> config;
     private final Consumer<StorageHintConfig> change;
+    private final boolean canHighlight;
 
     /**
      * Creates the command.
      * @param config gives the settings in use
      * @param change applies and saves changed settings
+     * @param canHighlight whether a mod is installed from which items can be highlighted
      */
-    public StorageHintCommand(Supplier<StorageHintConfig> config, Consumer<StorageHintConfig> change) {
+    public StorageHintCommand(Supplier<StorageHintConfig> config, Consumer<StorageHintConfig> change, boolean canHighlight) {
         this.config = config;
         this.change = change;
+        this.canHighlight = canHighlight;
     }
 
     /**
@@ -56,7 +60,9 @@ public final class StorageHintCommand {
                 .then(literal("config").executes(run(StorageHintCommand::openConfig)))
                 .then(literal("cfg").executes(run(StorageHintCommand::openConfig)))
                 .then(style())
-                .then(compactView()));
+                .then(compactView())
+                .then(highlight())
+                .then(items()));
     }
 
     private LiteralArgumentBuilder<FabricClientCommandSource> style() {
@@ -76,6 +82,20 @@ public final class StorageHintCommand {
                     .then(literal("off").executes(run(source -> setOption(source, option, false)))));
         }
         return command;
+    }
+
+    private LiteralArgumentBuilder<FabricClientCommandSource> highlight() {
+        LiteralArgumentBuilder<FabricClientCommandSource> command = literal("highlight").executes(run(this::showHighlight));
+        for (HighlightStyle style : HighlightStyle.values()) {
+            command.then(literal(style.id).executes(run(source -> useHighlight(source, style))));
+        }
+        return command;
+    }
+
+    private LiteralArgumentBuilder<FabricClientCommandSource> items() {
+        return literal("items").executes(run(this::showItems))
+                .then(literal("on").executes(run(source -> setItems(source, true))))
+                .then(literal("off").executes(run(source -> setItems(source, false))));
     }
 
     private static void showInfo(FabricClientCommandSource source) {
@@ -99,6 +119,8 @@ public final class StorageHintCommand {
         showUsage(source, " style", " [grid/compact]", "style");
         showUsage(source, " " + CompactView + " " + CompactOption.Name.id, " [on/off]", "name");
         showUsage(source, " " + CompactView + " " + CompactOption.ViewAll.id, " [on/off]", "view_all");
+        showUsage(source, " highlight", " [off/steady/blink/pulse]", "highlight");
+        showUsage(source, " items", " [on/off]", "items");
     }
 
     private static void showUsage(FabricClientCommandSource source, String words, String choices, String description) {
@@ -146,6 +168,31 @@ public final class StorageHintCommand {
         source.sendFeedback(withStyleNote(ChatMessages.message("storagehint.command.option.changed", option.label(), ChatMessages.state(on))));
     }
 
+    private void showHighlight(FabricClientCommandSource source) {
+        source.sendFeedback(withViewerNote(ChatMessages.message("storagehint.command.option", ChatMessages.setting("storagehint.config.highlight_style"), highlightName(config.get().highlightStyle()))));
+    }
+
+    private void useHighlight(FabricClientCommandSource source, HighlightStyle style) {
+        change.accept(config.get().withHighlightStyle(style));
+        source.sendFeedback(withViewerNote(ChatMessages.message("storagehint.command.option.changed", ChatMessages.setting("storagehint.config.highlight_style"), highlightName(style))));
+    }
+
+    private void showItems(FabricClientCommandSource source) {
+        source.sendFeedback(withViewerNote(ChatMessages.message("storagehint.command.option", ChatMessages.setting("storagehint.config.skyblock_items"), ChatMessages.state(config.get().skyBlockItems()))));
+    }
+
+    private void setItems(FabricClientCommandSource source, boolean on) {
+        change.accept(config.get().withSkyBlockItems(on));
+        source.sendFeedback(withViewerNote(ChatMessages.message("storagehint.command.items.changed", ChatMessages.setting("storagehint.config.skyblock_items"), ChatMessages.state(on))));
+    }
+
+    /**
+     * Tells the player if a setting has no effect because the mods it is for are missing.
+     */
+    private Component withViewerNote(MutableComponent message) {
+        return canHighlight ? message : message.append(CommonComponents.SPACE).append(text("viewer_missing"));
+    }
+
     /**
      * Tells the player if an option of the compact style has no effect yet, and offers to switch to that style.
      */
@@ -165,6 +212,10 @@ public final class StorageHintCommand {
 
     private static Component styleName(PreviewStyle style) {
         return ChatMessages.value(text("style." + style.id));
+    }
+
+    private static Component highlightName(HighlightStyle style) {
+        return ChatMessages.value(Component.translatable("storagehint.config.highlight_style." + style.id));
     }
 
     private static Component text(String key) {

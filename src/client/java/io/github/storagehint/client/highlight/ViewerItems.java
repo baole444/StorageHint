@@ -1,5 +1,6 @@
 package io.github.storagehint.client.highlight;
 
+import io.github.storagehint.client.StorageHintClient;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.model.ModelManager;
 import net.minecraft.resources.Identifier;
@@ -22,6 +23,14 @@ final class ViewerItems {
     private static final Identifier UnknownModel = Identifier.fromNamespaceAndPath("storagehint", "unknown");
 
     private ViewerItems() {}
+
+    /**
+     * Returns whether a viewer keeps its own items only.
+     * @return whether the player is not on Hypixel, or does not want the SkyBlock items
+     */
+    static boolean isOff() {
+        return StorageHintClient.notOnHypixel() || !StorageHintClient.config().skyBlockItems();
+    }
 
     /**
      * Creates the SkyBlock items that a viewer does not list yet.

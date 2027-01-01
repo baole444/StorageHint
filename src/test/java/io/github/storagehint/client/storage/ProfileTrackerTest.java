@@ -15,8 +15,8 @@ class ProfileTrackerTest {
     private final ProfileTracker tracker = new ProfileTracker();
 
     @Test
-    @DisplayName("Coloured profile message sets the profile")
-    void colouredMessage() {
+    @DisplayName("Colored profile message sets the profile")
+    void coloredMessage() {
         String plain = StorageMenus.plain(Component.literal("§eProfile ID: ").append("§a" + Id));
 
         assertTrue(tracker.read(plain, Prefix));

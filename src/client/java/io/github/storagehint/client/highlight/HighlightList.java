@@ -18,8 +18,7 @@ import java.util.SequencedMap;
 
 /**
  * The items the player chose to highlight.
- * <p>
- * The list is not saved by itself after a change. Methods must be called from the client thread.
+ * @apiNote The list is not saved by itself after a change. Methods must be called from the client thread.
  */
 public final class HighlightList {
     /**
@@ -81,9 +80,8 @@ public final class HighlightList {
      */
     public boolean add(String id, ItemStack stack) {
         if (entries.containsKey(id) || isFull()) return false;
-
-        int colour = HighlightColors.next(entries.values().stream().map(HighlightEntry::colour).toList());
-        entries.put(id, HighlightEntry.of(id, stack, colour));
+        int color = HighlightColors.next(entries.values().stream().map(HighlightEntry::color).toList());
+        entries.put(id, HighlightEntry.of(id, stack, color));
         revision++;
         return true;
     }
@@ -91,10 +89,10 @@ public final class HighlightList {
     /**
      * Changes the colour of an item, if it is listed.
      * @param id the ID of the item
-     * @param colour the new colour as RGB
+     * @param color the new colour as RGB
      */
-    public void recolour(String id, int colour) {
-        if (entries.computeIfPresent(id, (_, entry) -> new HighlightEntry(id, entry.icon(), colour)) != null) revision++;
+    public void recolor(String id, int color) {
+        if (entries.computeIfPresent(id, (_, entry) -> new HighlightEntry(id, entry.icon(), color)) != null) revision++;
     }
 
     /**
@@ -144,7 +142,6 @@ public final class HighlightList {
     public void load(Path file, HolderLookup.Provider registries) throws IOException {
         clear();
         if (Files.notExists(file)) return;
-
         DynamicOps<JsonElement> ops = registries.createSerializationContext(JsonOps.INSTANCE);
         try {
             if (!(JsonParser.parseString(Files.readString(file)) instanceof JsonObject content) || !(content.get("entries") instanceof JsonArray saved)) {

@@ -69,12 +69,29 @@ class PanelLayoutTest {
 
             assertEquals(new Hit(Part.Toggle, -1), middle(layout, layout.toggle()));
             assertEquals(new Hit(Part.ClearAll, -1), middle(layout, layout.clearAll()));
+            assertEquals(new Hit(Part.Settings, -1), middle(layout, layout.settings()));
+            assertTrue(layout.clearAll().right() <= layout.settings().x(), "The buttons do not overlap");
             for (int row = 0; row < layout.shown(); row++) {
                 assertEquals(new Hit(Part.Entry, 5 + row), middle(layout, layout.name(row)));
                 assertEquals(new Hit(Part.Delete, 5 + row), middle(layout, layout.delete(row)));
-                assertEquals(new Hit(Part.Colour, 5 + row), middle(layout, layout.swatch(row)));
+                assertEquals(new Hit(Part.Color, 5 + row), middle(layout, layout.swatch(row)));
                 assertTrue(layout.name(row).width() > 0);
                 assertTrue(layout.row(row).bottom() <= layout.clearAll().y(), "Rows end above the button");
+            }
+        }
+    }
+
+    @Test
+    @DisplayName("Collapsed panel has its settings below the list")
+    void collapsedSettings() {
+        for (Area container : new Area[]{Wide, Narrow, OneRow}) {
+            for (int count : new int[]{0, 3, 64}) {
+                PanelLayout layout = PanelLayout.of(container, ScreenHeight, false, count, 0);
+                int rows = layout.shown() + (layout.hidden() > 0 ? 1 : 0);
+
+                assertEquals(new Hit(Part.Settings, -1), middle(layout, layout.settings()));
+                assertTrue(layout.row(rows).y() <= layout.settings().y(), "Entries end above the button");
+                assertTrue(layout.settings().bottom() <= layout.area().bottom());
             }
         }
     }
@@ -100,6 +117,7 @@ class PanelLayoutTest {
 
         assertEquals(new Hit(Part.Background, -1), middle(layout, layout.clearAll()));
         assertEquals(new Hit(Part.Background, -1), middle(layout, layout.delete(0)));
+        assertEquals(new Hit(Part.Settings, -1), middle(layout, layout.settings()));
     }
 
     private static Hit middle(PanelLayout layout, Area area) {

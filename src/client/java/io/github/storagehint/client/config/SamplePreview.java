@@ -31,10 +31,13 @@ import java.util.function.Supplier;
  */
 final class SamplePreview extends AbstractWidget {
     private static final Component Title = Component.translatable("storagehint.config.sample.title").withStyle(ChatFormatting.GREEN);
-    private static final Component Unavailable = Component.translatable("storagehint.config.sample.unavailable").withStyle(ChatFormatting.GRAY);
+    /**
+     * Takes the place of an example that cannot be shown yet.
+     */
+    static final Component Unavailable = Component.translatable("storagehint.config.sample.unavailable").withStyle(ChatFormatting.GRAY);
     private static final int Padding = 5;
     private static final int TitleHeight = 12;
-    private static final int TextColour = 0xFFFFFFFF;
+    private static final int TextColor = 0xFFFFFFFF;
     private static final int SampleRows = 3;
     private static final int FullStack = 64;
 
@@ -85,7 +88,7 @@ final class SamplePreview extends AbstractWidget {
     protected void extractWidgetRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         Preview preview = preview();
         if (preview == null) {
-            graphics.text(font, Unavailable, getX(), getY(), TextColour);
+            graphics.text(font, Unavailable, getX(), getY(), TextColor);
             return;
         }
         List<ClientTooltipComponent> lines = List.of(ClientTooltipComponent.create(Title.getVisualOrderText()), preview);
@@ -121,9 +124,10 @@ final class SamplePreview extends AbstractWidget {
     }
 
     /**
-     * Items cannot be created until the game has joined a world or server once.
+     * Creates the page to show, or {@code null} if the game has not joined a world or server yet, because items cannot be
+     * created before.
      */
-    private static @Nullable PageSnapshot createSample() {
+    static @Nullable PageSnapshot createSample() {
         if (!BuiltInRegistries.ITEM.wrapAsHolder(Items.DIAMOND).areComponentsBound()) return null;
         List<ItemStack> items = new ArrayList<>();
         items.add(new ItemStack(Items.BOW));

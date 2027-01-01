@@ -87,7 +87,7 @@ public final class StorageHintClient implements ClientModInitializer {
      * Highlights chosen items, or {@code null} if no mod is installed to pick them from.
      */
     private static final @Nullable ItemHighlight Highlight = ItemHighlight.isSupported(FabricLoader.getInstance()::isModLoaded)
-            ? new ItemHighlight(Folder.resolve("highlights.json"), StorageHintClient::isInSkyBlock)
+            ? new ItemHighlight(Folder.resolve("highlights.json"), StorageHintClient::isInSkyBlock, StorageHintClient::config)
             : null;
 
     @Override
@@ -101,7 +101,7 @@ public final class StorageHintClient implements ClientModInitializer {
         if (Highlight != null) Highlight.register();
         ClientTooltipComponentCallback.EVENT.register(component -> component instanceof Preview preview ? preview : null);
         ClientLifecycleEvents.CLIENT_STOPPING.register(StorageHintClient::stop);
-        ClientCommandRegistrationCallback.EVENT.register((dispatcher, _) -> new StorageHintCommand(StorageHintClient::config, StorageHintClient::config).register(dispatcher));
+        ClientCommandRegistrationCallback.EVENT.register((dispatcher, _) -> new StorageHintCommand(StorageHintClient::config, StorageHintClient::config, Highlight != null).register(dispatcher));
         ScreenEvents.AFTER_INIT.register((_, screen, _, _) -> watch(screen));
     }
 
@@ -161,6 +161,14 @@ public final class StorageHintClient implements ClientModInitializer {
      */
     public static @Nullable HighlightPanel panel() {
         return Highlight == null ? null : Highlight.panel;
+    }
+
+    /**
+     * Returns the name of the key that highlights an item.
+     * @return the name, or {@code null} if items cannot be highlighted
+     */
+    public static @Nullable Component highlightKey() {
+        return Highlight == null ? null : Highlight.keyLabel();
     }
 
     /**

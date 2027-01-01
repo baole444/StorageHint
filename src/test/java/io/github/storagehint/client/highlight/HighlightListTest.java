@@ -52,11 +52,11 @@ class HighlightListTest {
     @DisplayName("Highlight is added only once")
     void addTwice() {
         assertTrue(list.add("A", new ItemStack(Items.STONE)));
-        list.recolour("A", 0x123456);
+        list.recolor("A", 0x123456);
         int revision = list.revision();
 
         assertFalse(list.add("A", new ItemStack(Items.DIRT)));
-        assertEquals(0x123456, list.entries().getFirst().colour());
+        assertEquals(0x123456, list.entries().getFirst().color());
         assertEquals(revision, list.revision());
     }
 
@@ -103,7 +103,7 @@ class HighlightListTest {
         sword.set(DataComponents.LORE, new ItemLore(List.of(Component.literal("Gear Score"))));
         list.add("HYPERION", sword);
         list.add("minecraft:diamond", new ItemStack(Items.DIAMOND, 12));
-        list.recolour("HYPERION", 0x0000AB);
+        list.recolor("HYPERION", 0x0000AB);
         Path file = folder.resolve("new/highlights.json");
         list.save(file, registries);
 
@@ -112,7 +112,7 @@ class HighlightListTest {
 
         assertEquals(List.of("minecraft:diamond", "HYPERION"), loaded.entries().stream().map(HighlightEntry::id).toList());
         HighlightEntry entry = loaded.entries().getLast();
-        assertEquals(0x0000AB, entry.colour());
+        assertEquals(0x0000AB, entry.color());
         assertEquals("Hyperion", entry.name().getString());
         assertFalse(entry.icon().hasNonDefault(DataComponents.LORE), "Descriptions are not saved");
         assertEquals(1, loaded.entries().getFirst().icon().getCount());
@@ -131,7 +131,7 @@ class HighlightListTest {
     @DisplayName("Unreadable highlight file is backed up")
     void brokenFile() throws IOException {
         Path file = folder.resolve("highlights.json");
-        for (String content : List.of("{ not json", "[]", "{\"entries\":[{\"id\":\"A\"}]}", "{\"entries\":[{\"id\":\"A\",\"colour\":\"red\"}]}", "{\"entries\":[{\"id\":\"A\",\"colour\":\"#1000000\"}]}")) {
+        for (String content : List.of("{ not json", "[]", "{\"entries\":[{\"id\":\"A\"}]}", "{\"entries\":[{\"id\":\"A\",\"color\":\"red\"}]}", "{\"entries\":[{\"id\":\"A\",\"color\":\"#1000000\"}]}")) {
             Files.writeString(file, content);
 
             assertThrows(IOException.class, () -> list.load(file, registries), content);
@@ -144,7 +144,7 @@ class HighlightListTest {
     @DisplayName("Highlight with an unknown icon is kept")
     void unknownIcon() throws IOException {
         Path file = folder.resolve("highlights.json");
-        Files.writeString(file, "{\"entries\":[{\"id\":\"A\",\"colour\":\"#FF0000\",\"icon\":{\"id\":\"minecraft:gone\"}}]}");
+        Files.writeString(file, "{\"entries\":[{\"id\":\"A\",\"color\":\"#FF0000\",\"icon\":{\"id\":\"minecraft:gone\"}}]}");
         list.load(file, registries);
 
         assertEquals(List.of("A"), ids());

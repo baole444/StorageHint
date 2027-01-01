@@ -1,6 +1,7 @@
 package io.github.storagehint.client.highlight;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import io.github.storagehint.client.StorageHintClient;
 import io.github.storagehint.client.highlight.PanelLayout.Area;
 import io.github.storagehint.client.highlight.PanelLayout.Hit;
 import io.github.storagehint.client.highlight.PanelLayout.Part;
@@ -29,41 +30,46 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 /**
  * The list of highlighted items at the left of a container. It stays expanded or collapsed when another container opens.
  * <p>
- * A mouse button pressed on the panel is used by the panel until it is released, and so is the wheel. The game does not see
- * them: it would drop a held item, because the panel is outside the container. The same goes for the colour picker, which
- * opens from an entry.
+ * @implNote
+ * A mouse button pressed on the panel is used by the panel until it is released, and so is the wheel.
+ * <p>
+ * The inputs are hidden from the game to prevent dropping a held item.
  */
 public final class HighlightPanel {
     private static final Identifier DeleteSprite = Identifier.withDefaultNamespace("widget/cross_button");
     private static final Identifier HoveredDeleteSprite = Identifier.withDefaultNamespace("widget/cross_button_highlighted");
+    private static final Identifier SettingsSprite = Identifier.fromNamespaceAndPath(StorageHintClient.ModId, "icon/settings");
     private static final Component ExpandText = Component.literal(">");
     private static final Component CollapseText = Component.literal("<");
     private static final Component ClearAllText = Component.translatable("storagehint.highlight.clear_all");
+    private static final Component SettingsText = Component.translatable("storagehint.highlight.settings");
     private static final String Ellipsis = "...";
 
     /**
      * Dark enough to hide the scrollbar that REI draws below the panel.
      */
-    private static final int BackgroundColour = 0xD0000000;
-    private static final int HoverColour = 0x40FFFFFF;
-    private static final int ButtonColour = 0x30FFFFFF;
-    private static final int TextColour = 0xFFFFFFFF;
-    private static final int QuietTextColour = 0xFFAAAAAA;
-    private static final int FullColour = 0xFFFF5555;
-    private static final int SwatchEdgeColour = 0xFF000000;
-    private static final int TrackColour = 0x40FFFFFF;
-    private static final int ThumbColour = 0xFFAAAAAA;
+    private static final int BackgroundColor = 0xD0000000;
+    private static final int HoverColor = 0x40FFFFFF;
+    private static final int ButtonColor = 0x30FFFFFF;
+    private static final int TextColor = 0xFFFFFFFF;
+    private static final int QuietTextColor = 0xFFAAAAAA;
+    private static final int FullColor = 0xFFFF5555;
+    private static final int SwatchEdgeColor = 0xFF000000;
+    private static final int TrackColor = 0x40FFFFFF;
+    private static final int ThumbColor = 0xFFAAAAAA;
     private static final int ScrollbarWidth = 2;
 
     private final HighlightList list;
-    private final BooleanSupplier isInSkyBlock;
+    private final BooleanSupplier isShown;
     private final Runnable save;
     private final Supplier<Component> emptyText;
+    private final Consumer<Screen> openSettings;
     private final RowScroll scroll = new RowScroll();
     private final Set<Integer> pressed = new HashSet<>();
 
@@ -74,15 +80,17 @@ public final class HighlightPanel {
     /**
      * Creates the panel.
      * @param list the items to show
-     * @param isInSkyBlock tells whether the panel is shown
+     * @param isShown tells whether the panel is shown
      * @param save runs after the player changed the list
      * @param emptyText tells how to add an item
+     * @param openSettings opens the settings, which return to the given screen
      */
-    HighlightPanel(HighlightList list, BooleanSupplier isInSkyBlock, Runnable save, Supplier<Component> emptyText) {
+    HighlightPanel(HighlightList list, BooleanSupplier isShown, Runnable save, Supplier<Component> emptyText, Consumer<Screen> openSettings) {
         this.list = list;
-        this.isInSkyBlock = isInSkyBlock;
+        this.isShown = isShown;
         this.save = save;
         this.emptyText = emptyText;
+        this.openSettings = openSettings;
     }
 
     /**
@@ -102,8 +110,9 @@ public final class HighlightPanel {
     }
 
     /**
-     * Takes a mouse button press on the panel. The left button uses what is there. A press outside the colour picker closes
-     * the picker.
+     * Takes a mouse button press on the panel.
+     * <p>
+     * The left button uses what is there. A press outside the colour picker closes the picker.
      * @param shown the open screen
      * @param event the press
      * @return whether it was on the panel
@@ -111,14 +120,12 @@ public final class HighlightPanel {
     public boolean press(Screen shown, MouseButtonEvent event) {
         PanelLayout layout = shown == screen ? layout() : null;
         if (layout == null) return false;
-
         boolean isLeft = event.button() == InputConstants.MOUSE_BUTTON_LEFT;
         if (picker != null && picker.area.contains(event.x(), event.y())) {
             pressed.add(event.button());
             if (isLeft && picker.press(event)) playClick();
             return true;
         }
-
         String picked = picker == null ? null : picker.id;
         closePicker();
         Hit hit = layout.hit(event.x(), event.y());
@@ -211,6 +218,8 @@ public final class HighlightPanel {
 
     /**
      * Draws the panel.
+     * <p>
+     * The picker is drawn above the panel's icon.
      * @param graphics where to draw
      * @param mouseX the horizontal position of the mouse
      * @param mouseY the vertical position of the mouse
@@ -221,30 +230,27 @@ public final class HighlightPanel {
             closePicker();
             return;
         }
-
         Font font = Minecraft.getInstance().font;
         List<HighlightEntry> entries = list.entries();
         Hit hit = picker != null && picker.area.contains(mouseX, mouseY) ? null : layout.hit(mouseX, mouseY);
-        fill(graphics, layout.area(), BackgroundColour);
+        fill(graphics, layout.area(), BackgroundColor);
         drawHeader(graphics, font, layout, hit);
         for (int row = 0; row < layout.shown(); row++) {
             int index = layout.firstRow() + row;
             if (layout.expanded()) drawRow(graphics, font, layout, row, entries.get(index), hit != null && hit.index() == index ? hit.part() : null);
             else drawIcon(graphics, layout.row(row), entries.get(index));
         }
-
         if (layout.expanded()) drawFooter(graphics, font, layout, hit);
-        else if (layout.hidden() > 0) drawCentred(graphics, font, Component.literal("+" + layout.hidden()), layout.row(layout.shown()), QuietTextColour);
+        else if (layout.hidden() > 0) drawCentered(graphics, font, Component.literal("+" + layout.hidden()), layout.row(layout.shown()), QuietTextColor);
+        drawSettings(graphics, font, layout.settings(), hit != null && hit.part() == Part.Settings, mouseX, mouseY);
         if (hit != null && hit.part() == Part.Entry) drawName(graphics, font, layout, entries.get(hit.index()), mouseX, mouseY);
         if (picker == null) return;
-
-        // Keeps the icons of the panel below the picker.
         graphics.nextStratum();
         picker.draw(graphics, mouseX, mouseY);
     }
 
     private @Nullable PanelLayout layout() {
-        if (screen == null || !isInSkyBlock.getAsBoolean()) return null;
+        if (screen == null || !isShown.getAsBoolean()) return null;
         PanelLayout layout = PanelLayout.of(container(screen), screen.height, expanded, list.size(), scroll.firstRow);
         if (layout != null) scroll.firstRow = layout.firstRow();
         return layout;
@@ -273,9 +279,12 @@ public final class HighlightPanel {
                 list.clear();
                 save.run();
             }
-            case Colour -> {
+            case Color -> {
                 HighlightEntry entry = list.entries().get(hit.index());
                 if (!entry.id().equals(picked)) openPicker(layout, hit.index() - layout.firstRow(), entry);
+            }
+            case Settings -> {
+                if (screen != null) openSettings.accept(screen);
             }
             case Entry, Background -> {
                 return;
@@ -299,60 +308,68 @@ public final class HighlightPanel {
         Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1));
     }
 
+    /**
+     * Draw panel's header.
+     * @param graphics where to draw
+     * @param font the font for displaying text
+     * @param layout the panel layout
+     * @param hit the panel hit record
+     * @apiNote A collapsed panel only shows its button while the mouse is on it.
+     */
     private void drawHeader(GuiGraphicsExtractor graphics, Font font, PanelLayout layout, @Nullable Hit hit) {
-        // A collapsed panel only shows its button while the mouse is on it.
         if (layout.expanded() || hit != null) {
             boolean hovered = hit != null && hit.part() == Part.Toggle;
-            fill(graphics, layout.toggle(), hovered ? HoverColour : ButtonColour);
-            drawCentred(graphics, font, layout.expanded() ? CollapseText : ExpandText, layout.toggle(), TextColour);
+            fill(graphics, layout.toggle(), hovered ? HoverColor : ButtonColor);
+            drawCentered(graphics, font, layout.expanded() ? CollapseText : ExpandText, layout.toggle(), TextColor);
         }
         if (!layout.expanded()) return;
-
         Component counter = Component.literal(list.size() + "/" + HighlightList.MaxEntries);
         int x = layout.area().right() - font.width(counter) - 4;
-        graphics.text(font, counter, x, textY(font, layout.toggle()), list.isFull() ? FullColour : QuietTextColour);
+        graphics.text(font, counter, x, textY(font, layout.toggle()), list.isFull() ? FullColor : QuietTextColor);
     }
 
     private void drawRow(GuiGraphicsExtractor graphics, Font font, PanelLayout layout, int row, HighlightEntry entry, @Nullable Part hovered) {
         Area place = layout.row(row);
         boolean isPicked = picker != null && picker.id.equals(entry.id());
-        if (hovered != null || isPicked) graphics.fill(place.x(), place.y(), place.right(), place.y() + PanelLayout.IconBoxSize, HoverColour);
+        if (hovered != null || isPicked) graphics.fill(place.x(), place.y(), place.right(), place.y() + PanelLayout.IconBoxSize, HoverColor);
         graphics.fakeItem(entry.icon(), place.x() + 2, place.y() + 1);
-
         Area name = layout.name(row);
         boolean fits = font.width(entry.name()) <= name.width();
         FormattedText text = fits ? entry.name() : FormattedText.composite(font.substrByWidth(entry.name(), Math.max(0, name.width() - font.width(Ellipsis))), FormattedText.of(Ellipsis));
-        graphics.text(font, Language.getInstance().getVisualOrder(text), name.x(), textY(font, name), TextColour);
-
+        graphics.text(font, Language.getInstance().getVisualOrder(text), name.x(), textY(font, name), TextColor);
         Area swatch = layout.swatch(row);
-        fill(graphics, swatch, ARGB.opaque(entry.colour()));
-        graphics.outline(swatch.x(), swatch.y(), swatch.width(), swatch.height(), hovered == Part.Colour || isPicked ? TextColour : SwatchEdgeColour);
+        fill(graphics, swatch, ARGB.opaque(entry.color()));
+        graphics.outline(swatch.x(), swatch.y(), swatch.width(), swatch.height(), hovered == Part.Color || isPicked ? TextColor : SwatchEdgeColor);
         Area delete = layout.delete(row);
         graphics.blitSprite(RenderPipelines.GUI_TEXTURED, hovered == Part.Delete ? HoveredDeleteSprite : DeleteSprite, delete.x(), delete.y(), delete.width(), delete.height());
     }
 
     private static void drawIcon(GuiGraphicsExtractor graphics, Area place, HighlightEntry entry) {
         graphics.fakeItem(entry.icon(), place.x() + 2, place.y() + 1);
-        graphics.outline(place.x() + 1, place.y(), PanelLayout.IconBoxSize, PanelLayout.IconBoxSize, ARGB.opaque(entry.colour()));
+        graphics.outline(place.x() + 1, place.y(), PanelLayout.IconBoxSize, PanelLayout.IconBoxSize, ARGB.opaque(entry.color()));
     }
 
     private void drawFooter(GuiGraphicsExtractor graphics, Font font, PanelLayout layout, @Nullable Hit hit) {
         if (list.isEmpty()) {
             Area place = layout.row(0);
-            graphics.textWithWordWrap(font, emptyText.get(), place.x() + 4, place.y() + 2, place.width() - 8, QuietTextColour);
+            graphics.textWithWordWrap(font, emptyText.get(), place.x() + 4, place.y() + 2, place.width() - 8, QuietTextColor);
             return;
         }
-
-        fill(graphics, layout.clearAll(), hit != null && hit.part() == Part.ClearAll ? HoverColour : ButtonColour);
-        drawCentred(graphics, font, ClearAllText, layout.clearAll(), TextColour);
+        fill(graphics, layout.clearAll(), hit != null && hit.part() == Part.ClearAll ? HoverColor : ButtonColor);
+        drawCentered(graphics, font, ClearAllText, layout.clearAll(), TextColor);
         if (layout.maxFirstRow() == 0) return;
-
         int x = layout.area().right() - ScrollbarWidth;
         int top = layout.row(0).y();
         int track = layout.rows() * PanelLayout.RowHeight;
         int thumb = top + track * layout.firstRow() / layout.count();
-        graphics.fill(x, top, x + ScrollbarWidth, top + track, TrackColour);
-        graphics.fill(x, thumb, x + ScrollbarWidth, thumb + track * layout.rows() / layout.count(), ThumbColour);
+        graphics.fill(x, top, x + ScrollbarWidth, top + track, TrackColor);
+        graphics.fill(x, thumb, x + ScrollbarWidth, thumb + track * layout.rows() / layout.count(), ThumbColor);
+    }
+
+    private static void drawSettings(GuiGraphicsExtractor graphics, Font font, Area place, boolean hovered, int mouseX, int mouseY) {
+        if (hovered) fill(graphics, place, HoverColor);
+        graphics.blitSprite(RenderPipelines.GUI_TEXTURED, SettingsSprite, place.x(), place.y(), place.width(), place.height());
+        if (hovered) graphics.setTooltipForNextFrame(font, SettingsText, mouseX, mouseY);
     }
 
     /**
@@ -363,15 +380,15 @@ public final class HighlightPanel {
         graphics.setTooltipForNextFrame(font, entry.name(), mouseX, mouseY);
     }
 
-    private static void drawCentred(GuiGraphicsExtractor graphics, Font font, Component text, Area place, int colour) {
-        graphics.text(font, text, place.x() + (place.width() - font.width(text)) / 2 + 1, textY(font, place), colour);
+    private static void drawCentered(GuiGraphicsExtractor graphics, Font font, Component text, Area place, int color) {
+        graphics.text(font, text, place.x() + (place.width() - font.width(text)) / 2 + 1, textY(font, place), color);
     }
 
     private static int textY(Font font, Area place) {
         return place.y() + (place.height() - font.lineHeight) / 2 + 1;
     }
 
-    private static void fill(GuiGraphicsExtractor graphics, Area area, int colour) {
-        graphics.fill(area.x(), area.y(), area.right(), area.bottom(), colour);
+    private static void fill(GuiGraphicsExtractor graphics, Area area, int color) {
+        graphics.fill(area.x(), area.y(), area.right(), area.bottom(), color);
     }
 }

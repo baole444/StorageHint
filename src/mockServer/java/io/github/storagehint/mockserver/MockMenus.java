@@ -33,17 +33,14 @@ final class MockMenus {
 
     static void openStorage(ServerPlayer player) {
         SimpleContainer slots = withButtons();
-
         for (int page = 1; page <= EnderChests; page++) {
             Item icon = page <= Unlocked ? Items.ENDER_CHEST : Items.STAINED_GLASS_PANE.red();
             slots.setItem(Columns + page - 1, named(icon, "Ender Chest Page " + page, ChatFormatting.GREEN));
         }
-
         for (int page = 1; page <= Backpacks; page++) {
             Item icon = page <= Unlocked ? Items.CHEST : Items.STAINED_GLASS_PANE.brown();
             slots.setItem(FirstBackpackSlot + page - 1, named(icon, "Backpack Slot " + page, ChatFormatting.GREEN));
         }
-
         open(player, "Storage", slots);
     }
 
@@ -58,7 +55,6 @@ final class MockMenus {
     static void openSkyBlockMenu(ServerPlayer player) {
         SimpleContainer slots = new SimpleContainer(Size);
         for (int slot = 0; slot < Size; slot++) slots.setItem(slot, named(Items.STAINED_GLASS_PANE.black(), " ", ChatFormatting.WHITE));
-
         ItemStack entry = named(Items.ENDER_CHEST, "Rift Storage", ChatFormatting.GREEN);
         entry.set(DataComponents.LORE, new ItemLore(List.of(
                 Component.literal("Store items here, it's free real").withStyle(ChatFormatting.GRAY),
@@ -104,16 +100,15 @@ final class MockMenus {
     private static ItemStack skyBlockItem(Item item, String name, String id) {
         ItemStack stack = named(item, name, ChatFormatting.GOLD);
         stack.set(DataComponents.LORE, new ItemLore(List.of(Component.literal("Gear Score: 615").withStyle(ChatFormatting.GRAY))));
-
         CompoundTag data = new CompoundTag();
         data.putString("id", id);
         stack.set(DataComponents.CUSTOM_DATA, CustomData.of(data));
         return stack;
     }
 
-    private static ItemStack named(Item item, String name, ChatFormatting colour) {
+    private static ItemStack named(Item item, String name, ChatFormatting color) {
         ItemStack stack = new ItemStack(item);
-        stack.set(DataComponents.CUSTOM_NAME, Component.literal(name).withStyle(style -> style.withColor(colour).withItalic(false)));
+        stack.set(DataComponents.CUSTOM_NAME, Component.literal(name).withStyle(style -> style.withColor(color).withItalic(false)));
         return stack;
     }
 }

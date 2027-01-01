@@ -83,9 +83,9 @@ public final class ItemListConverter {
         String model = text(components.get("minecraft:item_model"));
         if (item.equals(model)) model = null;
         boolean glint = components.has("minecraft:enchantment_glint_override");
-        JsonElement colour = components.get("minecraft:dyed_color");
+        JsonElement color = components.get("minecraft:dyed_color");
         boolean plain = model == null && !glint && isMinecraftName(item, SkyBlockItem.formatted(name).getString());
-        items.putIfAbsent(id, new SkyBlockItem(id, name, item, model, skin(components), colour == null ? null : colour.getAsInt(), glint, plain));
+        items.putIfAbsent(id, new SkyBlockItem(id, name, item, model, skin(components), color == null ? null : color.getAsInt(), glint, plain));
     }
 
     private boolean isMinecraftName(String item, String name) {

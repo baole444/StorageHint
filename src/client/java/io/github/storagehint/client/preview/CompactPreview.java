@@ -24,9 +24,9 @@ public final class CompactPreview implements Preview {
     private static final int EntryGap = 4;
     private static final int MaxWidth = PageSnapshot.Columns * SlotSize;
     private static final int ScrollbarWidth = 2;
-    private static final int TextColour = 0xFFFFFFFF;
-    private static final int TrackColour = 0xFF3F3F3F;
-    private static final int ThumbColour = 0xFFA0A0A0;
+    private static final int TextColor = 0xFFFFFFFF;
+    private static final int TrackColor = 0xFF3F3F3F;
+    private static final int ThumbColor = 0xFFA0A0A0;
 
     /**
      * The first row to show, limited to the available rows.
@@ -73,7 +73,7 @@ public final class CompactPreview implements Preview {
     @Override
     public void extractImage(Font font, int x, int y, int width, int height, GuiGraphicsExtractor graphics) {
         if (entries.isEmpty()) {
-            graphics.text(font, EmptyText, x, y, TextColour);
+            graphics.text(font, EmptyText, x, y, TextColor);
             return;
         }
         for (int row = 0; row < shownRows; row++) {
@@ -88,7 +88,7 @@ public final class CompactPreview implements Preview {
             ItemStack stack = entries.get(i).stack();
             graphics.item(stack, entryX, y + 1);
             graphics.itemDecorations(font, stack, entryX, y + 1);
-            graphics.text(font, labels.get(i), entryX + IconSize + LabelGap, y + (SlotSize - font.lineHeight) / 2 + 1, TextColour);
+            graphics.text(font, labels.get(i), entryX + IconSize + LabelGap, y + (SlotSize - font.lineHeight) / 2 + 1, TextColor);
             entryX += widths.get(i) + EntryGap;
         }
     }
@@ -97,8 +97,8 @@ public final class CompactPreview implements Preview {
         int track = shownRows * SlotSize;
         int top = y + track * firstRow / layout.rows().size();
         int bottom = y + track * (firstRow + shownRows) / layout.rows().size();
-        graphics.fill(x, y, x + ScrollbarWidth, y + track, TrackColour);
-        graphics.fill(x, top, x + ScrollbarWidth, bottom, ThumbColour);
+        graphics.fill(x, y, x + ScrollbarWidth, y + track, TrackColor);
+        graphics.fill(x, top, x + ScrollbarWidth, bottom, ThumbColor);
     }
 
     /**

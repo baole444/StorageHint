@@ -1,6 +1,8 @@
 package io.github.storagehint.client.highlight;
 
 import io.github.storagehint.client.StorageHintClient;
+import io.github.storagehint.client.config.ConfigScreen;
+import io.github.storagehint.client.config.StorageHintConfig;
 import io.github.storagehint.client.mixin.AbstractContainerScreenAccessor;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.event.Event;
@@ -10,7 +12,9 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.ContainerScreen;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.renderer.Rect2i;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.Util;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 
@@ -20,6 +24,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.function.BooleanSupplier;
 import java.util.function.Predicate;
+import java.util.function.Supplier;
 
 /**
  * Lets the player choose items, and highlights them in containers while playing SkyBlock.
@@ -36,7 +41,8 @@ public final class ItemHighlight {
     public final HighlightPanel panel;
 
     private final Path file;
-    private final BooleanSupplier isInSkyBlock;
+    private final BooleanSupplier isShown;
+    private final Supplier<StorageHintConfig> config;
     private final HighlightList list = new HighlightList();
     private final HighlightKey key = new HighlightKey();
     private boolean loaded;
@@ -45,11 +51,13 @@ public final class ItemHighlight {
      * Creates the feature.
      * @param file where the chosen items are saved
      * @param isInSkyBlock tells whether the player is in SkyBlock
+     * @param config gives the settings in use
      */
-    public ItemHighlight(Path file, BooleanSupplier isInSkyBlock) {
+    public ItemHighlight(Path file, BooleanSupplier isInSkyBlock, Supplier<StorageHintConfig> config) {
         this.file = file;
-        this.isInSkyBlock = isInSkyBlock;
-        this.panel = new HighlightPanel(list, isInSkyBlock, this::save, key::hint);
+        this.config = config;
+        this.isShown = () -> config.get().highlightStyle() != HighlightStyle.Off && isInSkyBlock.getAsBoolean();
+        this.panel = new HighlightPanel(list, isShown, this::save, key::hint, screen -> Minecraft.getInstance().gui.setScreen(ConfigScreen.highlight(screen)));
     }
 
     /**
@@ -66,6 +74,14 @@ public final class ItemHighlight {
      */
     public void register() {
         key.register();
+    }
+
+    /**
+     * Returns the name of the key that highlights an item.
+     * @return the name, which says so if the player removed the key
+     */
+    public Component keyLabel() {
+        return key.label();
     }
 
     /**
@@ -91,7 +107,7 @@ public final class ItemHighlight {
         Event<ScreenEvents.AfterForeground> foreground = ScreenEvents.afterForeground(screen);
         foreground.addPhaseOrdering(Event.DEFAULT_PHASE, LastPhase);
         foreground.register(LastPhase, (_, graphics, mouseX, mouseY, _) -> {
-            if (isInSkyBlock.getAsBoolean()) overlay.draw(graphics, HighlightStyle.Steady);
+            if (isShown.getAsBoolean()) overlay.draw(graphics, (float) config.get().highlightOpacity(Util.getMillis()));
             panel.draw(graphics, mouseX, mouseY);
         });
         panel.watch(screen);
@@ -108,7 +124,7 @@ public final class ItemHighlight {
     }
 
     private void addHovered(ContainerScreen screen) {
-        if (!isInSkyBlock.getAsBoolean() || isTyping(screen)) return;
+        if (!isShown.getAsBoolean() || isTyping(screen)) return;
         ItemStack picked = ItemViewer.Active.stream().map(ItemViewer::hovered).filter(Objects::nonNull).findFirst().orElse(null);
         Slot slot = ((AbstractContainerScreenAccessor) screen).storagehint$hoveredSlot();
         if (picked == null && slot == null) return;

@@ -25,6 +25,13 @@ final class HighlightKey {
     }
 
     /**
+     * Returns the name of the key that the player chose.
+     */
+    Component label() {
+        return key.getTranslatedKeyMessage();
+    }
+
+    /**
      * Returns how to add an item with the key.
      */
     Component hint() {

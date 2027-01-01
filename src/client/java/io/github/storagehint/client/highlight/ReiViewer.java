@@ -43,7 +43,7 @@ public final class ReiViewer implements REIClientPlugin, ItemViewer {
 
     @Override
     public void registerEntries(EntryRegistry registry) {
-        if (StorageHintClient.notOnHypixel()) return;
+        if (ViewerItems.isOff()) return;
         List<ItemStack> missing = ViewerItems.missing(registry.getEntryStacks().flatMap(ReiViewer::item));
         Predicate<ItemStack> isTwin = ViewerItems.twins();
         registry.removeEntryIf((EntryStack<?> entry) -> item(entry).anyMatch(isTwin));

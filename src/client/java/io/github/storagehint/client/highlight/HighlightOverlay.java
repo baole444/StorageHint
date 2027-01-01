@@ -4,7 +4,6 @@ import io.github.storagehint.client.mixin.AbstractContainerScreenAccessor;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.util.ARGB;
-import net.minecraft.util.Util;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import org.jspecify.annotations.Nullable;
@@ -41,14 +40,12 @@ final class HighlightOverlay {
     /**
      * Draws the highlights.
      * @param graphics where to draw
-     * @param style how to show them
+     * @param opacity how opaque they are, from 0 to 1
      */
-    void draw(GuiGraphicsExtractor graphics, HighlightStyle style) {
+    void draw(GuiGraphicsExtractor graphics, float opacity) {
         if (list.isEmpty()) return;
         if (revision != list.revision()) matches.clear();
         revision = list.revision();
-
-        float opacity = (float) style.opacity(Util.getMillis());
         AbstractContainerScreenAccessor position = (AbstractContainerScreenAccessor) screen;
         List<Slot> slots = screen.getMenu().slots;
         for (int i = 0; i < slots.size(); i++) {
@@ -57,7 +54,7 @@ final class HighlightOverlay {
             if (entry == null) continue;
             int x = position.storagehint$left() + slot.x;
             int y = position.storagehint$top() + slot.y;
-            graphics.fill(x, y, x + SlotSize, y + SlotSize, ARGB.color(opacity, entry.colour()));
+            graphics.fill(x, y, x + SlotSize, y + SlotSize, ARGB.color(opacity, entry.color()));
         }
     }
 
@@ -65,7 +62,6 @@ final class HighlightOverlay {
         while (matches.size() <= index) matches.add(new Match(ItemStack.EMPTY, null));
         Match known = matches.get(index);
         if (known.stack == stack) return known.entry;
-
         String id = SkyBlockItems.bundled().id(stack);
         HighlightEntry entry = id == null ? null : list.find(id, stack);
         matches.set(index, new Match(stack, entry));
