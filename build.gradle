@@ -31,7 +31,30 @@ repositories {
 			includeGroup 'net.hypixel'
 		}
 	}
-	// Only used to try the mod together with the Hypixel Mod API.
+	exclusiveContent {
+		forRepository {
+			maven {
+				name = 'BlameJared'
+				url = 'https://maven.blamejared.com/'
+			}
+		}
+		filter {
+			includeGroup 'mezz.jei'
+		}
+	}
+	exclusiveContent {
+		forRepository {
+			maven {
+				name = 'Shedaniel'
+				url = 'https://maven.shedaniel.me/'
+			}
+		}
+		filter {
+			includeGroup 'me.shedaniel'
+			includeGroup 'me.shedaniel.cloth'
+		}
+	}
+	// Only used to try the mod together with other mods.
 	exclusiveContent {
 		forRepository {
 			maven {
@@ -77,11 +100,32 @@ dependencies {
 		clientRuntimeOnly "maven.modrinth:hypixel-mod-api:${project.hypixel_mod_api_version}+build.1+mc26.1"
 	}
 
+	// Optional at runtime: items to highlight are picked from one of these.
+	compileOnly("mezz.jei:jei-${project.minecraft_version}-common-api:${project.jei_version}") {
+		transitive = false
+	}
+	compileOnly("me.shedaniel:RoughlyEnoughItems-api-fabric:${project.rei_version}") {
+		transitive = false
+	}
+	compileOnly("me.shedaniel.cloth:basic-math:${project.rei_math_version}") {
+		transitive = false
+	}
+	if (findProperty("mockViewer") == "jei") {
+		clientRuntimeOnly "maven.modrinth:jei:${project.jei_version}"
+		clientRuntimeOnly "maven.modrinth:mezzconfig:${project.jei_config_version}"
+	}
+	if (findProperty("mockViewer") == "rei") {
+		clientRuntimeOnly "maven.modrinth:rei:${project.rei_version}+fabric"
+		clientRuntimeOnly "maven.modrinth:cloth-config:${project.rei_cloth_config_version}+fabric"
+		clientRuntimeOnly "maven.modrinth:architectury-api:${project.rei_architectury_version}+fabric"
+	}
+
 	testImplementation "net.fabricmc:fabric-loader-junit:${project.loader_version}"
 }
 
 // A local server that imitates the SkyBlock storage menus. It is for development only and is not part of the mod's jar.
-// Start runMockServer first, then runMockClient. Add -PmockModApi to runMockClient to install the Hypixel Mod API.
+// Start runMockServer first, then runMockClient. Add -PmockModApi to runMockClient to install the Hypixel Mod API,
+// and -PmockViewer=jei or -PmockViewer=rei to install JEI or REI.
 sourceSets {
 	mockServer {
 		compileClasspath += main.compileClasspath
@@ -125,6 +169,21 @@ tasks.register("prepareMockClient", Copy) {
 
 tasks.named("runMockServer") { dependsOn "prepareMockServer" }
 tasks.named("runMockClient") { dependsOn "prepareMockClient" }
+
+// Makes the list of SkyBlock items from the community's item repository. Run updateSkyBlockItems by hand to refresh the list,
+// with the new commit in gradle.properties. It is for development only and is not part of the mod's jar.
+sourceSets {
+	itemList {
+		compileClasspath += sourceSets.client.compileClasspath + sourceSets.client.output
+		runtimeClasspath += sourceSets.client.runtimeClasspath + sourceSets.client.output
+	}
+}
+
+tasks.register("updateSkyBlockItems", JavaExec) {
+	classpath = sourceSets.itemList.runtimeClasspath
+	mainClass = "io.github.storagehint.itemlist.ItemListBuilder"
+	args project.item_repository_commit, file("src/client/resources/assets/storagehint/skyblock_items.json").path
+}
 
 // The mod is client only, so tests need the client source set as well.
 sourceSets.test {

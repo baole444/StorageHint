@@ -21,6 +21,15 @@
 		],
 		"modmenu": [
 			"io.github.storagehint.client.config.ModMenuIntegration"
+		],
+		"jei_mod_plugin": [
+			"io.github.storagehint.client.highlight.JeiViewer"
+		],
+		"rei_common": [
+			"io.github.storagehint.client.highlight.ReiComparison"
+		],
+		"rei_client": [
+			"io.github.storagehint.client.highlight.ReiViewer"
 		]
 	},
 	"mixins": [
@@ -37,6 +46,8 @@
 	},
 	"suggests": {
 		"modmenu": "*",
-		"hypixel-mod-api": "*"
+		"hypixel-mod-api": "*",
+		"jei": "*",
+		"roughlyenoughitems": "*"
 	}
 }

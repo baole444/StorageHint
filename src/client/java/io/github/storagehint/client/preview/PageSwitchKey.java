@@ -11,7 +11,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.ContainerScreen;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -25,7 +24,7 @@ public final class PageSwitchKey {
     private final KeyMapping key = new KeyMapping(
             "key.storagehint.switch_page",
             InputConstants.KEY_RIGHT,
-            KeyMapping.Category.register(Identifier.fromNamespaceAndPath(StorageHintClient.ModId, "main"))
+            StorageHintClient.KeyCategory
     );
 
     /**

@@ -5,7 +5,8 @@ import io.github.storagehint.client.storage.StoragePage.Kind;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 
 class PageSwitchTest {
     private static final StoragePage First = new StoragePage(Kind.RiftStorage, 1);

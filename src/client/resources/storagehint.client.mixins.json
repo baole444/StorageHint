@@ -3,7 +3,11 @@
 	"package": "io.github.storagehint.client.mixin",
 	"compatibilityLevel": "JAVA_25",
 	"client": [
-		"AbstractContainerScreenMixin"
+		"AbstractContainerScreenAccessor",
+		"AbstractContainerScreenMixin",
+		"KeyboardHandlerMixin",
+		"MouseHandlerMixin",
+		"TextInputManagerAccessor"
 	],
 	"injectors": {
 		"defaultRequire": 1
