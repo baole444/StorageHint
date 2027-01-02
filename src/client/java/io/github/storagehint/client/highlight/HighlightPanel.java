@@ -183,7 +183,7 @@ public final class HighlightPanel {
      * @return whether the key was used
      */
     public boolean key(Screen shown, KeyEvent event) {
-        return isTyping(shown) && picker.key(event);
+        return isTyping(shown) && picker != null && picker.key(event);
     }
 
     /**
@@ -193,7 +193,7 @@ public final class HighlightPanel {
      * @return whether the character was used
      */
     public boolean type(Screen shown, CharacterEvent event) {
-        return isTyping(shown) && picker.type(event);
+        return isTyping(shown) && picker != null && picker.type(event);
     }
 
     /**

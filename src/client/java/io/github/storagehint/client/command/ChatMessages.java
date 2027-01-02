@@ -20,10 +20,19 @@ public final class ChatMessages {
      * @return the message
      */
     public static MutableComponent message(String key, Object... arguments) {
+        return message(line(key, arguments));
+    }
+
+    /**
+     * Creates a message that starts with the mod's prefix.
+     * @param text the text, which is grey where it has no colour of its own
+     * @return the message
+     */
+    public static MutableComponent message(Component text) {
         return Component.empty()
                 .append(Component.literal(Prefix).withStyle(ChatFormatting.YELLOW))
                 .append(CommonComponents.SPACE)
-                .append(line(key, arguments));
+                .append(Component.empty().withStyle(ChatFormatting.GRAY).append(text));
     }
 
     /**

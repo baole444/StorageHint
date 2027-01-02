@@ -3,7 +3,7 @@
 	"id": "storagehint",
 	"version": "${version}",
 	"name": "Storage Hint",
-	"description": "Hover a storage page in the Hypixel SkyBlock storage menu to preview the items it last held.",
+	"description": "A mod to preview storage contents as last seen, with item highlighting for all the rummaging needs on Hypixel SkyBlock.",
 	"authors": [
 		"Baole444"
 	],

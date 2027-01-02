@@ -11,12 +11,14 @@ import me.shedaniel.rei.api.client.registry.entry.EntryRegistry;
 import me.shedaniel.rei.api.client.registry.screen.ExclusionZones;
 import me.shedaniel.rei.api.common.entry.EntryStack;
 import me.shedaniel.rei.api.common.entry.type.VanillaEntryTypes;
+import me.shedaniel.rei.api.common.plugins.PluginManager;
+import me.shedaniel.rei.api.common.util.EntryStacks;
 import net.minecraft.client.gui.screens.inventory.ContainerScreen;
 import net.minecraft.world.item.ItemStack;
 import org.jspecify.annotations.Nullable;
 
-import java.util.List;
-import java.util.function.Predicate;
+import java.util.Set;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
@@ -28,6 +30,8 @@ public final class ReiViewer implements REIClientPlugin, ItemViewer {
      * their own.
      */
     private static final double Priority = 100;
+
+    private volatile ViewerItems items = new ViewerItems();
 
     /**
      * Creates the plugin.
@@ -43,11 +47,8 @@ public final class ReiViewer implements REIClientPlugin, ItemViewer {
 
     @Override
     public void registerEntries(EntryRegistry registry) {
-        if (ViewerItems.isOff()) return;
-        List<ItemStack> missing = ViewerItems.missing(registry.getEntryStacks().flatMap(ReiViewer::item));
-        Predicate<ItemStack> isTwin = ViewerItems.twins();
-        registry.removeEntryIf((EntryStack<?> entry) -> item(entry).anyMatch(isTwin));
-        registry.addEntries(missing.stream().map(stack -> EntryStack.of(VanillaEntryTypes.ITEM, stack)).toList());
+        items = new ViewerItems();
+        update(registry);
     }
 
     @Override
@@ -71,6 +72,30 @@ public final class ReiViewer implements REIClientPlugin, ItemViewer {
     public boolean isTyping() {
         TextField search = REIRuntime.getInstance().getSearchTextField();
         return search != null && search.isFocused();
+    }
+
+    @Override
+    public boolean isOutdated() {
+        return items.isOutdated();
+    }
+
+    @Override
+    public boolean reload() {
+        if (PluginManager.areAnyReloading()) return false;
+        update(EntryRegistry.getInstance());
+        REIRuntime.getInstance().getOverlay().ifPresent(ScreenOverlay::queueReloadSearch);
+        return true;
+    }
+
+    private void update(EntryRegistry registry) {
+        ViewerItems.Change change = items.update(registry.getEntryStacks().flatMap(ReiViewer::item).toList());
+        Set<Long> removed = change.removed().stream().map(stack -> EntryStacks.hashExact(entry(stack))).collect(Collectors.toSet());
+        if (!removed.isEmpty()) registry.removeEntryIf((EntryStack<?> entry) -> removed.contains(EntryStacks.hashExact(entry)));
+        registry.addEntries(change.added().stream().map(ReiViewer::entry).toList());
+    }
+
+    private static EntryStack<ItemStack> entry(ItemStack stack) {
+        return EntryStack.of(VanillaEntryTypes.ITEM, stack);
     }
 
     private static Stream<ItemStack> item(EntryStack<?> entry) {

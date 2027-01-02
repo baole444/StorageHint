@@ -77,6 +77,17 @@ final class MockMenus {
         open(player, "Rift Storage (" + page + "/" + RiftPages + ")", withItems(page));
     }
 
+    /**
+     * Opens Jerry's list of SkyBlock versions. Only the first one is real.
+     */
+    static void openPatchNotes(ServerPlayer player) {
+        SimpleContainer slots = new SimpleContainer(Size);
+        for (int slot = 0; slot < Size; slot++) slots.setItem(slot, named(Items.STAINED_GLASS_PANE.black(), " ", ChatFormatting.WHITE));
+        List<String> versions = List.of("0.28", "0.27.1", "0.9");
+        for (int i = 0; i < versions.size(); i++) slots.setItem(Columns + 1 + i, named(Items.DIAMOND_PICKAXE, "SkyBlock v" + versions.get(i), ChatFormatting.GREEN));
+        open(player, "Patch Notes", slots);
+    }
+
     private static void open(ServerPlayer player, String title, SimpleContainer slots) {
         player.openMenu(new SimpleMenuProvider((id, inventory, _) -> ChestMenu.sixRows(id, inventory, slots), Component.literal(title)));
     }

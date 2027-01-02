@@ -8,6 +8,7 @@ import io.github.storagehint.client.config.ConfigScreen;
 import io.github.storagehint.client.config.PreviewStyle;
 import io.github.storagehint.client.config.StorageHintConfig;
 import io.github.storagehint.client.highlight.HighlightStyle;
+import io.github.storagehint.client.highlight.HypixelRequests;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 import net.fabricmc.loader.api.FabricLoader;
 import net.fabricmc.loader.api.metadata.ModMetadata;
@@ -32,20 +33,29 @@ import static net.fabricmc.fabric.api.client.command.v2.ClientCommands.literal;
 public final class StorageHintCommand {
     private static final String Name = "storagehint";
     private static final String CompactView = "compact-view";
+    private static final String Previews = "previews";
+    private static final String AnimateCompact = "animate-compact";
+    private static final String AutoReload = "auto-reload";
 
     private final Supplier<StorageHintConfig> config;
     private final Consumer<StorageHintConfig> change;
+    private final Runnable updateItems;
+    private final Runnable reloadItems;
     private final boolean canHighlight;
 
     /**
      * Creates the command.
      * @param config gives the settings in use
      * @param change applies and saves changed settings
+     * @param updateItems requests new SkyBlock items from Hypixel
+     * @param reloadItems shows changed SkyBlock items in the item viewers
      * @param canHighlight whether a mod is installed from which items can be highlighted
      */
-    public StorageHintCommand(Supplier<StorageHintConfig> config, Consumer<StorageHintConfig> change, boolean canHighlight) {
+    public StorageHintCommand(Supplier<StorageHintConfig> config, Consumer<StorageHintConfig> change, Runnable updateItems, Runnable reloadItems, boolean canHighlight) {
         this.config = config;
         this.change = change;
+        this.updateItems = updateItems;
+        this.reloadItems = reloadItems;
         this.canHighlight = canHighlight;
     }
 
@@ -85,7 +95,13 @@ public final class StorageHintCommand {
     }
 
     private LiteralArgumentBuilder<FabricClientCommandSource> highlight() {
-        LiteralArgumentBuilder<FabricClientCommandSource> command = literal("highlight").executes(run(this::showHighlight));
+        LiteralArgumentBuilder<FabricClientCommandSource> command = literal("highlight").executes(run(this::showHighlight))
+                .then(literal(Previews).executes(run(this::showPreviews))
+                        .then(literal("on").executes(run(source -> setPreviews(source, true))))
+                        .then(literal("off").executes(run(source -> setPreviews(source, false)))))
+                .then(literal(AnimateCompact).executes(run(this::showAnimateCompact))
+                        .then(literal("on").executes(run(source -> setAnimateCompact(source, true))))
+                        .then(literal("off").executes(run(source -> setAnimateCompact(source, false)))));
         for (HighlightStyle style : HighlightStyle.values()) {
             command.then(literal(style.id).executes(run(source -> useHighlight(source, style))));
         }
@@ -93,7 +109,17 @@ public final class StorageHintCommand {
     }
 
     private LiteralArgumentBuilder<FabricClientCommandSource> items() {
+        LiteralArgumentBuilder<FabricClientCommandSource> hypixel = literal("hypixel").executes(run(this::showHypixel));
+        for (HypixelRequests choice : HypixelRequests.values()) {
+            if (choice != HypixelRequests.Ask) hypixel.then(literal(choice.id).executes(run(source -> setHypixel(source, choice))));
+        }
         return literal("items").executes(run(this::showItems))
+                .then(literal("update").executes(run(this::updateItems)))
+                .then(literal("reload").executes(run(this::reloadItems)))
+                .then(literal(AutoReload).executes(run(this::showAutoReload))
+                        .then(literal("on").executes(run(source -> setAutoReload(source, true))))
+                        .then(literal("off").executes(run(source -> setAutoReload(source, false)))))
+                .then(hypixel)
                 .then(literal("on").executes(run(source -> setItems(source, true))))
                 .then(literal("off").executes(run(source -> setItems(source, false))));
     }
@@ -120,7 +146,13 @@ public final class StorageHintCommand {
         showUsage(source, " " + CompactView + " " + CompactOption.Name.id, " [on/off]", "name");
         showUsage(source, " " + CompactView + " " + CompactOption.ViewAll.id, " [on/off]", "view_all");
         showUsage(source, " highlight", " [off/steady/blink/pulse]", "highlight");
+        showUsage(source, " highlight " + Previews, " [on/off]", "highlight_previews");
+        showUsage(source, " highlight " + AnimateCompact, " [on/off]", "animate_compact");
         showUsage(source, " items", " [on/off]", "items");
+        showUsage(source, " items hypixel", " [on/off]", "items_hypixel");
+        showUsage(source, " items update", "", "items_update");
+        showUsage(source, " items reload", "", "items_reload");
+        showUsage(source, " items " + AutoReload, " [on/off]", "items_auto_reload");
     }
 
     private static void showUsage(FabricClientCommandSource source, String words, String choices, String description) {
@@ -177,13 +209,63 @@ public final class StorageHintCommand {
         source.sendFeedback(withViewerNote(ChatMessages.message("storagehint.command.option.changed", ChatMessages.setting("storagehint.config.highlight_style"), highlightName(style))));
     }
 
+    private void showPreviews(FabricClientCommandSource source) {
+        source.sendFeedback(withViewerNote(ChatMessages.message("storagehint.command.option", ChatMessages.setting("storagehint.config.highlight_previews"), ChatMessages.state(config.get().highlightPreviews()))));
+    }
+
+    private void setPreviews(FabricClientCommandSource source, boolean on) {
+        change.accept(config.get().withHighlightPreviews(on));
+        source.sendFeedback(withViewerNote(ChatMessages.message("storagehint.command.option.changed", ChatMessages.setting("storagehint.config.highlight_previews"), ChatMessages.state(on))));
+    }
+
+    private void showAnimateCompact(FabricClientCommandSource source) {
+        source.sendFeedback(withViewerNote(ChatMessages.message("storagehint.command.option", ChatMessages.setting("storagehint.config.animate_compact"), ChatMessages.state(config.get().animateCompact()))));
+    }
+
+    private void setAnimateCompact(FabricClientCommandSource source, boolean on) {
+        change.accept(config.get().withAnimateCompact(on));
+        source.sendFeedback(withViewerNote(ChatMessages.message("storagehint.command.option.changed", ChatMessages.setting("storagehint.config.animate_compact"), ChatMessages.state(on))));
+    }
+
     private void showItems(FabricClientCommandSource source) {
         source.sendFeedback(withViewerNote(ChatMessages.message("storagehint.command.option", ChatMessages.setting("storagehint.config.skyblock_items"), ChatMessages.state(config.get().skyBlockItems()))));
     }
 
     private void setItems(FabricClientCommandSource source, boolean on) {
         change.accept(config.get().withSkyBlockItems(on));
-        source.sendFeedback(withViewerNote(ChatMessages.message("storagehint.command.items.changed", ChatMessages.setting("storagehint.config.skyblock_items"), ChatMessages.state(on))));
+        if (config.get().autoReload()) {
+            source.sendFeedback(withViewerNote(ChatMessages.message("storagehint.command.option.changed", ChatMessages.setting("storagehint.config.skyblock_items"), ChatMessages.state(on))));
+            return;
+        }
+        source.sendFeedback(withViewerNote(ChatMessages.message("storagehint.command.items.changed", ChatMessages.setting("storagehint.config.skyblock_items"), ChatMessages.state(on), runLink("items reload", Component.translatable("storagehint.items.reload.tooltip")))));
+    }
+
+    private void showAutoReload(FabricClientCommandSource source) {
+        source.sendFeedback(withViewerNote(ChatMessages.message("storagehint.command.option", ChatMessages.setting("storagehint.config.auto_reload"), ChatMessages.state(config.get().autoReload()))));
+    }
+
+    private void setAutoReload(FabricClientCommandSource source, boolean on) {
+        change.accept(config.get().withAutoReload(on));
+        source.sendFeedback(withViewerNote(ChatMessages.message("storagehint.command.option.changed", ChatMessages.setting("storagehint.config.auto_reload"), ChatMessages.state(on))));
+    }
+
+    private void showHypixel(FabricClientCommandSource source) {
+        source.sendFeedback(withViewerNote(ChatMessages.message("storagehint.command.option", ChatMessages.setting("storagehint.config.hypixel_requests"), requestsName(config.get().hypixelRequests()))));
+    }
+
+    private void setHypixel(FabricClientCommandSource source, HypixelRequests choice) {
+        change.accept(config.get().withHypixelRequests(choice));
+        source.sendFeedback(withViewerNote(ChatMessages.message("storagehint.command.option.changed", ChatMessages.setting("storagehint.config.hypixel_requests"), requestsName(choice))));
+    }
+
+    private void updateItems(FabricClientCommandSource source) {
+        if (canHighlight) updateItems.run();
+        else showHypixel(source);
+    }
+
+    private void reloadItems(FabricClientCommandSource source) {
+        if (canHighlight) reloadItems.run();
+        else showItems(source);
     }
 
     /**
@@ -216,6 +298,10 @@ public final class StorageHintCommand {
 
     private static Component highlightName(HighlightStyle style) {
         return ChatMessages.value(Component.translatable("storagehint.config.highlight_style." + style.id));
+    }
+
+    private static Component requestsName(HypixelRequests choice) {
+        return choice == HypixelRequests.Ask ? ChatMessages.value(Component.translatable("storagehint.config.hypixel_requests.ask")) : ChatMessages.state(choice == HypixelRequests.On);
     }
 
     private static Component text(String key) {

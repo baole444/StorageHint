@@ -11,6 +11,7 @@ import net.minecraft.client.gui.layouts.LinearLayout;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
+import org.jspecify.annotations.Nullable;
 
 import java.util.function.Consumer;
 
@@ -24,6 +25,11 @@ abstract class SettingsTab implements Tab {
     static final int SampleGap = 8;
 
     private static final int LabelWidth = 120;
+    /**
+     * The width of a label and its field together.
+     */
+    static final int RowWidth = LabelWidth + Spacing + FieldWidth;
+
     private static final int SectionGap = 8;
     private static final int ScrollbarSpace = 4;
     private static final int ColumnGap = 8;
@@ -34,6 +40,7 @@ abstract class SettingsTab implements Tab {
 
     private final Component title;
     private final ScrollableLayout contents = new ScrollableLayout(Minecraft.getInstance(), rows, 0);
+    private @Nullable ScreenRectangle area;
 
     /**
      * Creates a tab without settings.
@@ -75,6 +82,11 @@ abstract class SettingsTab implements Tab {
         return false;
     }
 
+    /**
+     * Updates what can change by itself. This runs once per tick while the tab is open.
+     */
+    void tick() {}
+
     @Override
     public Component getTabTitle() {
         return title;
@@ -95,10 +107,18 @@ abstract class SettingsTab implements Tab {
      */
     @Override
     public void doLayout(ScreenRectangle area) {
+        this.area = area;
         contents.arrangeElements();
         contents.setMaxHeight(area.height());
         columns.arrangeElements();
         FrameLayout.alignInRectangle(columns, area, 0.5F, 0);
+    }
+
+    /**
+     * Arranges the tab again after a text has changed its height.
+     */
+    void arrangeAgain() {
+        if (area != null) doLayout(area);
     }
 
     @Override
@@ -116,6 +136,14 @@ abstract class SettingsTab implements Tab {
         row.addChild(new StringWidget(LabelWidth, WidgetHeight, text(name), font));
         row.addChild(field);
         return row;
+    }
+
+    /**
+     * Adds a widget that belongs to the field above it.
+     * @param widget the widget, which names itself
+     */
+    void addBelowField(AbstractWidget widget) {
+        rows.addChild(widget, rows.newCellSettings().paddingLeft(LabelWidth + Spacing));
     }
 
     /**

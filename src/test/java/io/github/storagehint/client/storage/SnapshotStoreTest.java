@@ -222,7 +222,9 @@ class SnapshotStoreTest {
         store.put(Page, page(stack(Items.STICK, 1)));
         runNext(clientTasks);
 
-        assertTrue(store.get(Page).items.getFirst().is(Items.STICK));
+        PageSnapshot kept = store.get(Page);
+        assertNotNull(kept);
+        assertTrue(kept.items.getFirst().is(Items.STICK));
         store.close();
     }
 

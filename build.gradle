@@ -143,16 +143,16 @@ loom {
 	runs {
 		mockServer {
 			server()
-			source sourceSets.mockServer
-			runDir "run/mock-server"
-			vmArg "-Dmockserver.script=${findProperty('mockScript') ?: ''}"
+			sourceSet = sourceSets.mockServer.name
+			runDirectory = file("run/mock-server")
+			jvmArguments.add "-Dmockserver.script=${findProperty('mockScript') ?: ''}"
 		}
 
 		mockClient {
 			client()
-			runDir "run/mock-client"
-			vmArg "-Djdk.net.hosts.file=${file('src/mockServer/files/hosts')}"
-			programArgs "--username", "MockPlayer", "--quickPlayMultiplayer", "mock.hypixel.net:25570"
+			runDirectory = file("run/mock-client")
+			jvmArguments.add "-Djdk.net.hosts.file=${file('src/mockServer/files/hosts')}"
+			programArguments.addAll "--username", "MockPlayer", "--quickPlayMultiplayer", "mock.hypixel.net:25570"
 		}
 	}
 }

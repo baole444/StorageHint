@@ -113,7 +113,7 @@ class SkyBlockItemsTest {
                 "runes", "{}",
                 "potions", "{}"
         );
-        List<SkyBlockItem> items = new ItemListConverter(Map.of("item.minecraft.diamond", "Diamond")).convert(name -> parse(files.get(name))).items;
+        List<SkyBlockItem> items = new ItemListConverter(Map.of("item.minecraft.diamond", "Diamond")).convert(name -> parse(files.get(name)));
 
         assertEquals(List.of("DIAMOND", "ENCHANTED_DIAMOND", "BAT;2", "SHARPNESS;5"), items.stream().map(SkyBlockItem::id).toList());
         assertEquals(List.of(true, false, false, false), items.stream().map(SkyBlockItem::plain).toList());

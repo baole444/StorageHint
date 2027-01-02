@@ -12,7 +12,7 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.world.inventory.Slot;
 import org.jspecify.annotations.Nullable;
 
-import java.util.Set;
+import java.util.*;
 import java.util.function.Supplier;
 
 /**
@@ -32,6 +32,7 @@ public final class PreviewTooltip {
     private final ProfileTracker profile;
     private final OtherPreviews others;
     private final Supplier<@Nullable Component> switchKey;
+    private final Supplier<PreviewColors> colors;
     private final RowScroll scroll = new RowScroll();
     private final PageSwitch riftPages = new PageSwitch(StoragePage.Kind.RiftStorage);
 
@@ -45,13 +46,15 @@ public final class PreviewTooltip {
      * @param profile supplies the active profile
      * @param others tells which pages another mod already previews
      * @param switchKey supplies the name of the key that switches pages, or {@code null} if it has no key
+     * @param colors supplies which items are highlighted in the current frame
      */
-    public PreviewTooltip(StorageMenus menus, SnapshotStore store, ProfileTracker profile, OtherPreviews others, Supplier<@Nullable Component> switchKey) {
+    public PreviewTooltip(StorageMenus menus, SnapshotStore store, ProfileTracker profile, OtherPreviews others, Supplier<@Nullable Component> switchKey, Supplier<PreviewColors> colors) {
         this.menus = menus;
         this.store = store;
         this.profile = profile;
         this.others = others;
         this.switchKey = switchKey;
+        this.colors = colors;
     }
 
     /**
@@ -80,13 +83,30 @@ public final class PreviewTooltip {
         if (page == null) return null;
         PageSnapshot snapshot = store.get(page);
         if (snapshot == null || isEmptyBackpackSlot(page, slot)) return null;
-        if (config.previewStyle() == PreviewStyle.Grid) return new GridPreview(snapshot);
+        if (config.previewStyle() == PreviewStyle.Grid) return new GridPreview(snapshot, colors.get());
         if (!page.equals(scrolledPage)) resetScroll();
         scrolledPage = page;
-        CompactPreview preview = new CompactPreview(snapshot, font, config, screen.height - ReservedHeight, scroll.firstRow);
+        CompactPreview preview = new CompactPreview(snapshot, font, config, colors.get(), screen.height - ReservedHeight, scroll.firstRow);
         scroll.firstRow = preview.firstRow;
         scroll.visible = true;
         return preview;
+    }
+
+    /**
+     * Finds the saved pages that the slots of a menu open.
+     * @param screen the open screen
+     * @return the pages of each slot that has any, in order. Pages that another mod previews are included
+     */
+    public Map<Slot, List<PageSnapshot>> savedPages(ContainerScreen screen) {
+        boolean isStorage = menus.isStorage(screen);
+        if (!isStorage && !menus.isSkyBlockMenu(screen)) return Map.of();
+        Map<Slot, List<PageSnapshot>> pages = new HashMap<>();
+        for (Slot slot : screen.getMenu().slots) {
+            if (slot.container != screen.getMenu().getContainer()) continue;
+            List<PageSnapshot> saved = isStorage ? listedPage(slot) : riftPages(screen, slot);
+            if (!saved.isEmpty()) pages.put(slot, saved);
+        }
+        return pages;
     }
 
     /**
@@ -140,6 +160,17 @@ public final class PreviewTooltip {
         if (menus.isRiftStorage(screen, slot.getItem())) return riftPages.shown(page -> store.get(page) != null);
         StoragePage page = StoragePage.atMenuSlot(slot.getContainerSlot());
         return page != null && !yielded.contains(page.kind()) && menus.isStorage(screen) ? page : null;
+    }
+
+    private List<PageSnapshot> listedPage(Slot slot) {
+        StoragePage page = StoragePage.atMenuSlot(slot.getContainerSlot());
+        if (page == null || isEmptyBackpackSlot(page, slot)) return List.of();
+        PageSnapshot snapshot = store.get(page);
+        return snapshot == null ? List.of() : List.of(snapshot);
+    }
+
+    private List<PageSnapshot> riftPages(ContainerScreen screen, Slot slot) {
+        return menus.isRiftStorage(screen, slot.getItem()) ? riftPages.pages.stream().map(store::get).filter(Objects::nonNull).toList() : List.of();
     }
 
     private Component pageLine(StoragePage page) {

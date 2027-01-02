@@ -6,6 +6,7 @@ import com.mojang.brigadier.tree.CommandNode;
 import io.github.storagehint.client.config.PreviewStyle;
 import io.github.storagehint.client.config.StorageHintConfig;
 import io.github.storagehint.client.highlight.HighlightStyle;
+import io.github.storagehint.client.highlight.HypixelRequests;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
@@ -33,10 +34,12 @@ class StorageHintCommandTest {
             }
     );
     private StorageHintConfig config = StorageHintConfig.Default;
+    private int updates;
+    private int reloads;
 
     @BeforeEach
     void register() {
-        new StorageHintCommand(() -> config, changed -> config = changed, true).register(dispatcher);
+        new StorageHintCommand(() -> config, changed -> config = changed, () -> updates++, () -> reloads++, true).register(dispatcher);
     }
 
     @Test
@@ -78,6 +81,26 @@ class StorageHintCommandTest {
     }
 
     @Test
+    @DisplayName("Previews command changes only its setting")
+    void highlightPreviews() throws CommandSyntaxException {
+        dispatcher.execute("storagehint highlight previews off", source);
+        assertEquals(StorageHintConfig.Default.withHighlightPreviews(false), config);
+
+        dispatcher.execute("storagehint highlight previews on", source);
+        assertEquals(StorageHintConfig.Default, config);
+    }
+
+    @Test
+    @DisplayName("Animation command changes only its setting")
+    void animateCompact() throws CommandSyntaxException {
+        dispatcher.execute("storagehint highlight animate-compact on", source);
+        assertEquals(StorageHintConfig.Default.withAnimateCompact(true), config);
+
+        dispatcher.execute("storagehint highlight animate-compact off", source);
+        assertEquals(StorageHintConfig.Default, config);
+    }
+
+    @Test
     @DisplayName("Items command changes only its setting")
     void items() throws CommandSyntaxException {
         dispatcher.execute("storagehint items off", source);
@@ -88,22 +111,65 @@ class StorageHintCommandTest {
     }
 
     @Test
+    @DisplayName("Hypixel command changes only its setting")
+    void hypixelRequests() throws CommandSyntaxException {
+        dispatcher.execute("storagehint items hypixel on", source);
+        assertEquals(StorageHintConfig.Default.withHypixelRequests(HypixelRequests.On), config);
+
+        dispatcher.execute("storagehint items hypixel off", source);
+        assertEquals(StorageHintConfig.Default.withHypixelRequests(HypixelRequests.Off), config);
+        assertEquals(0, updates);
+    }
+
+    @Test
+    @DisplayName("Reload command reloads the item list once")
+    void reloadItems() throws CommandSyntaxException {
+        dispatcher.execute("storagehint items reload", source);
+        assertEquals(1, reloads);
+        assertEquals(0, updates);
+        assertEquals(StorageHintConfig.Default, config);
+    }
+
+    @Test
+    @DisplayName("Automatic reload command changes only its setting")
+    void autoReload() throws CommandSyntaxException {
+        dispatcher.execute("storagehint items auto-reload on", source);
+        assertEquals(StorageHintConfig.Default.withAutoReload(true), config);
+
+        dispatcher.execute("storagehint items auto-reload off", source);
+        assertEquals(StorageHintConfig.Default, config);
+        assertEquals(0, reloads);
+    }
+
+    @Test
+    @DisplayName("Update command requests new items once")
+    void updateItems() throws CommandSyntaxException {
+        dispatcher.execute("storagehint items update", source);
+        assertEquals(1, updates);
+        assertEquals(StorageHintConfig.Default, config);
+    }
+
+    @Test
     @DisplayName("Highlight commands tell if JEI and REI are missing")
     void missingViewer() throws CommandSyntaxException {
         CommandDispatcher<FabricClientCommandSource> withoutViewer = new CommandDispatcher<>();
-        new StorageHintCommand(() -> config, changed -> config = changed, false).register(withoutViewer);
-        for (String command : List.of("highlight", "highlight pulse", "items", "items off")) {
+        new StorageHintCommand(() -> config, changed -> config = changed, () -> updates++, () -> reloads++, false).register(withoutViewer);
+        for (String command : List.of("highlight", "highlight pulse", "highlight previews", "highlight previews on", "highlight animate-compact", "highlight animate-compact on", "items", "items off", "items hypixel", "items hypixel on", "items auto-reload", "items auto-reload on", "items on")) {
             dispatcher.execute("storagehint " + command, source);
             int parts = messages.getLast().getSiblings().size();
             withoutViewer.execute("storagehint " + command, source);
             assertTrue(messages.getLast().getSiblings().size() > parts, command);
         }
+        withoutViewer.execute("storagehint items update", source);
+        withoutViewer.execute("storagehint items reload", source);
+        assertEquals(0, reloads);
+        assertEquals(0, updates);
     }
 
     @Test
     @DisplayName("Commands without a value change nothing")
     void showOnly() throws CommandSyntaxException {
-        for (String command : List.of("style", "compact-view", "compact-view name", "compact-view view-all", "highlight", "items", "help")) {
+        for (String command : List.of("style", "compact-view", "compact-view name", "compact-view view-all", "highlight", "highlight previews", "highlight animate-compact", "items", "items hypixel", "help")) {
             messages.clear();
             dispatcher.execute("storagehint " + command, source);
             assertEquals(StorageHintConfig.Default, config, command);

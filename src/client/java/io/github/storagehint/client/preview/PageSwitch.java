@@ -15,7 +15,11 @@ final class PageSwitch {
      */
     boolean visible;
 
-    private final List<StoragePage> pages;
+    /**
+     * Every page of the kind, whether it is saved or not.
+     */
+    final List<StoragePage> pages;
+
     private int chosen;
 
     PageSwitch(StoragePage.Kind kind) {

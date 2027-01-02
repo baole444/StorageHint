@@ -1,12 +1,15 @@
 package io.github.storagehint.client.preview;
 
 import io.github.storagehint.client.config.StorageHintConfig;
+import io.github.storagehint.client.highlight.Contrast;
 import io.github.storagehint.client.storage.PageSnapshot;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.util.ARGB;
+import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.List;
@@ -25,6 +28,11 @@ public final class CompactPreview implements Preview {
     private static final int MaxWidth = PageSnapshot.Columns * SlotSize;
     private static final int ScrollbarWidth = 2;
     private static final int TextColor = 0xFFFFFFFF;
+    /**
+     * The background of a tooltip in Minecraft, as if nothing shone through it.
+     */
+    private static final int TooltipColor = 0xFF100010;
+    private static final int HighlightMargin = 1;
     private static final int TrackColor = 0xFF3F3F3F;
     private static final int ThumbColor = 0xFFA0A0A0;
 
@@ -33,6 +41,8 @@ public final class CompactPreview implements Preview {
      */
     public final int firstRow;
 
+    private final PreviewColors colors;
+    private final boolean names;
     private final List<PageSnapshot.Entry> entries;
     private final List<Component> labels;
     private final List<Integer> widths;
@@ -44,11 +54,13 @@ public final class CompactPreview implements Preview {
      * @param snapshot the page contents
      * @param font the font used for names and counts
      * @param config the player's settings
+     * @param colors tells which items are highlighted
      * @param maxHeight the height the preview may take, which limits how many rows show
      * @param firstRow the first row to show when scrolling
      */
-    public CompactPreview(PageSnapshot snapshot, Font font, StorageHintConfig config, int maxHeight, int firstRow) {
-        boolean names = config.itemNames();
+    public CompactPreview(PageSnapshot snapshot, Font font, StorageHintConfig config, PreviewColors colors, int maxHeight, int firstRow) {
+        this.colors = colors;
+        this.names = config.itemNames();
         this.entries = snapshot.combined;
         this.labels = entries.stream().map(entry -> label(entry, names)).toList();
         this.widths = labels.stream().map(label -> width(font, label)).toList();
@@ -86,11 +98,21 @@ public final class CompactPreview implements Preview {
         int entryX = x;
         for (int i = row.first(); i < row.end(); i++) {
             ItemStack stack = entries.get(i).stack();
+            int highlight = colors.of(stack);
+            graphics.fill(entryX - HighlightMargin, y, entryX + (names ? layout.width() : widths.get(i)) + HighlightMargin, y + SlotSize, highlight);
             graphics.item(stack, entryX, y + 1);
             graphics.itemDecorations(font, stack, entryX, y + 1);
-            graphics.text(font, labels.get(i), entryX + IconSize + LabelGap, y + (SlotSize - font.lineHeight) / 2 + 1, TextColor);
+            graphics.text(font, text(labels.get(i), highlight), entryX + IconSize + LabelGap, y + (SlotSize - font.lineHeight) / 2 + 1, TextColor);
             entryX += widths.get(i) + EntryGap;
         }
+    }
+
+    /**
+     * The highlight is behind the text, and can be as bright as the text itself.
+     */
+    private static FormattedCharSequence text(Component label, int highlight) {
+        FormattedCharSequence text = label.getVisualOrderText();
+        return ARGB.alpha(highlight) == 0 ? text : Contrast.readable(text, TextColor, ARGB.alphaBlend(TooltipColor, highlight));
     }
 
     private void extractScrollbar(int x, int y, GuiGraphicsExtractor graphics) {

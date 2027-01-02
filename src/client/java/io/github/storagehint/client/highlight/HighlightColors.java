@@ -38,9 +38,9 @@ public final class HighlightColors {
      */
     private record Lab(double lightness, double a, double b) {
         private static Lab of(int color) {
-            double red = linear(color >> 16 & 0xFF);
-            double green = linear(color >> 8 & 0xFF);
-            double blue = linear(color & 0xFF);
+            double red = Contrast.linear(color >> 16 & 0xFF);
+            double green = Contrast.linear(color >> 8 & 0xFF);
+            double blue = Contrast.linear(color & 0xFF);
             double l = Math.cbrt(0.4122214708 * red + 0.5363325363 * green + 0.0514459929 * blue);
             double m = Math.cbrt(0.2119034982 * red + 0.6806995451 * green + 0.1073969566 * blue);
             double s = Math.cbrt(0.0883024619 * red + 0.2817188376 * green + 0.6299787005 * blue);
@@ -53,11 +53,6 @@ public final class HighlightColors {
 
         private double distance(Lab other) {
             return Math.hypot(lightness - other.lightness, Math.hypot(a - other.a, b - other.b));
-        }
-
-        private static double linear(int channel) {
-            double value = channel / 255.0;
-            return value <= 0.04045 ? value / 12.92 : Math.pow((value + 0.055) / 1.055, 2.4);
         }
     }
 

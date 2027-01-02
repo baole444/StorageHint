@@ -4,6 +4,9 @@ import io.github.storagehint.client.StorageHintClient;
 import io.github.storagehint.client.config.ConfigScreen;
 import io.github.storagehint.client.config.StorageHintConfig;
 import io.github.storagehint.client.mixin.AbstractContainerScreenAccessor;
+import io.github.storagehint.client.preview.PreviewColors;
+import io.github.storagehint.client.storage.PageSnapshot;
+import io.github.storagehint.client.storage.StorageMenus;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.event.Event;
 import net.minecraft.client.Minecraft;
@@ -14,6 +17,7 @@ import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.ARGB;
 import net.minecraft.util.Util;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
@@ -21,8 +25,10 @@ import net.minecraft.world.item.ItemStack;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.function.BooleanSupplier;
+import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 
@@ -43,7 +49,11 @@ public final class ItemHighlight {
     private final Path file;
     private final BooleanSupplier isShown;
     private final Supplier<StorageHintConfig> config;
+    private final BooleanSupplier isInSkyBlock;
+    private final ItemData items;
+    private final Function<ContainerScreen, Map<Slot, List<PageSnapshot>>> savedPages;
     private final HighlightList list = new HighlightList();
+    private final SavedHighlights saved;
     private final HighlightKey key = new HighlightKey();
     private boolean loaded;
 
@@ -52,9 +62,15 @@ public final class ItemHighlight {
      * @param file where the chosen items are saved
      * @param isInSkyBlock tells whether the player is in SkyBlock
      * @param config gives the settings in use
+     * @param items the known SkyBlock items
+     * @param savedPages finds the saved storage pages that the slots of a menu open
      */
-    public ItemHighlight(Path file, BooleanSupplier isInSkyBlock, Supplier<StorageHintConfig> config) {
+    public ItemHighlight(Path file, BooleanSupplier isInSkyBlock, Supplier<StorageHintConfig> config, ItemData items, Function<ContainerScreen, Map<Slot, List<PageSnapshot>>> savedPages) {
         this.file = file;
+        this.isInSkyBlock = isInSkyBlock;
+        this.items = items;
+        this.savedPages = savedPages;
+        this.saved = new SavedHighlights(list, items::list);
         this.config = config;
         this.isShown = () -> config.get().highlightStyle() != HighlightStyle.Off && isInSkyBlock.getAsBoolean();
         this.panel = new HighlightPanel(list, isShown, this::save, key::hint, screen -> Minecraft.getInstance().gui.setScreen(ConfigScreen.highlight(screen)));
@@ -103,13 +119,14 @@ public final class ItemHighlight {
      * @param screen the opened container
      */
     public void watch(ContainerScreen screen) {
-        HighlightOverlay overlay = new HighlightOverlay(screen, list);
+        HighlightOverlay overlay = new HighlightOverlay(screen, list, saved);
         Event<ScreenEvents.AfterForeground> foreground = ScreenEvents.afterForeground(screen);
         foreground.addPhaseOrdering(Event.DEFAULT_PHASE, LastPhase);
         foreground.register(LastPhase, (_, graphics, mouseX, mouseY, _) -> {
-            if (isShown.getAsBoolean()) overlay.draw(graphics, (float) config.get().highlightOpacity(Util.getMillis()));
+            if (!list.isEmpty() && isShown.getAsBoolean()) overlay.draw(graphics, (float) config.get().highlightOpacity(Util.getMillis()), config.get().highlightPreviews() ? savedPages.apply(screen) : Map.of());
             panel.draw(graphics, mouseX, mouseY);
         });
+        ScreenEvents.remove(screen).register(_ -> readItems(screen));
         panel.watch(screen);
         key.listen(screen, () -> addHovered(screen));
     }
@@ -123,15 +140,39 @@ public final class ItemHighlight {
         return panel.areas(screen).stream().map(area -> new Rect2i(area.x(), area.y(), area.width(), area.height())).toList();
     }
 
+    /**
+     * Returns which items to highlight in a storage preview.
+     * @return the colours for the current frame
+     */
+    public PreviewColors previewColors() {
+        if (list.isEmpty() || !config.get().highlightPreviews() || !isShown.getAsBoolean()) return PreviewColors.None;
+        float opacity = (float) config.get().previewOpacity(Util.getMillis());
+        return stack -> {
+            HighlightEntry entry = saved.find(stack);
+            return entry == null ? 0 : ARGB.color(opacity, entry.color());
+        };
+    }
+
+    /**
+     * The player's own items can have any name, so they say nothing about the menu.
+     */
+    private void readItems(ContainerScreen screen) {
+        if (!isInSkyBlock.getAsBoolean()) return;
+        List<Slot> slots = screen.getMenu().slots;
+        items.meet(slots.stream().map(Slot::getItem).toList());
+        items.readMenu(StorageMenus.plain(screen.getTitle()), slots.stream()
+                .filter(slot -> slot.container == screen.getMenu().getContainer())
+                .map(slot -> StorageMenus.plain(slot.getItem().getHoverName()))
+                .toList());
+    }
+
     private void addHovered(ContainerScreen screen) {
         if (!isShown.getAsBoolean() || isTyping(screen)) return;
         ItemStack picked = ItemViewer.Active.stream().map(ItemViewer::hovered).filter(Objects::nonNull).findFirst().orElse(null);
         Slot slot = ((AbstractContainerScreenAccessor) screen).storagehint$hoveredSlot();
         if (picked == null && slot == null) return;
-
         ItemStack stack = picked == null ? slot.getItem() : picked;
-        String id = SkyBlockItems.bundled().id(stack);
-        // In a container, only the buttons of a menu have no SkyBlock ID.
+        String id = items.list().id(stack);
         if (id == null && picked == null) return;
         if (list.add(id == null ? HighlightList.minecraftId(stack) : id, stack)) save();
     }

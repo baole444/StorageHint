@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+@SuppressWarnings("DataFlowIssue") // A missing result fails the test anyway.
 class PanelLayoutTest {
     private static final int ScreenHeight = 270;
     private static final Area Wide = new Area(200, 20, 176, 222);

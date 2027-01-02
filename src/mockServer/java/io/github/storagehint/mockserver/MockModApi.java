@@ -7,6 +7,7 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
+import org.jspecify.annotations.NullMarked;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -17,6 +18,7 @@ import java.util.UUID;
 /**
  * Imitates the part of the Hypixel Mod API that names the current game. Players without that mod are not sent anything.
  */
+@NullMarked
 final class MockModApi {
     private static final Logger Log = LoggerFactory.getLogger("Mock Mod API");
     private static final int ProductionEnvironment = 0;

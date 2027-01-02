@@ -1,20 +1,22 @@
 package io.github.storagehint.client;
 
+import io.github.storagehint.client.command.ChatMessages;
 import io.github.storagehint.client.command.StorageHintCommand;
+import io.github.storagehint.client.config.ConfigScreen;
 import io.github.storagehint.client.config.StorageHintConfig;
 import io.github.storagehint.client.config.TitleTemplate;
 import io.github.storagehint.client.highlight.HighlightPanel;
+import io.github.storagehint.client.highlight.ItemData;
 import io.github.storagehint.client.highlight.ItemHighlight;
-import io.github.storagehint.client.preview.OtherPreviews;
-import io.github.storagehint.client.preview.PageSwitchKey;
-import io.github.storagehint.client.preview.Preview;
-import io.github.storagehint.client.preview.PreviewTooltip;
+import io.github.storagehint.client.highlight.SkyBlockItems;
+import io.github.storagehint.client.preview.*;
 import io.github.storagehint.client.storage.ProfileTracker;
 import io.github.storagehint.client.storage.SnapshotStore;
 import io.github.storagehint.client.storage.StorageMenus;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientConfigurationConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
@@ -34,6 +36,7 @@ import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.network.Connection;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.Util;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.inventory.tooltip.TooltipComponent;
 import net.minecraft.world.scores.DisplaySlot;
@@ -51,6 +54,8 @@ import java.util.*;
  * Connects the mod to the game. It only observes and never changes player input. The one exception is the list of highlighted
  * items, which uses the mouse on it, and the keyboard while the player types a colour there. Nothing is sent to the server, except that the Hypixel Mod API, if
  * installed, asks Hypixel to name the current game.
+ * <p>
+ * Lists of SkyBlock items are only loaded from the internet if the player agreed or asked for it. Nothing about the player is sent.
  */
 public final class StorageHintClient implements ClientModInitializer {
     public static final String ModId = "storagehint";
@@ -73,21 +78,30 @@ public final class StorageHintClient implements ClientModInitializer {
     private static final SnapshotStore Store = new SnapshotStore(Folder.resolve("cache"), task -> Minecraft.getInstance().execute(task));
     /**
      * Tooltips logic.
-     * @implNote SwitchKey is only created later, lambda required.
+     * @implNote SwitchKey is only created later, so its label is read through a method of this class.
      */
     private static final PreviewTooltip Tooltip = new PreviewTooltip(
             Menus,
             Store,
             Profile,
             new OtherPreviews(OtherPreviews.Known, FabricLoader.getInstance()::isModLoaded),
-            () -> StorageHintClient.SwitchKey.label()
+            StorageHintClient::switchKeyLabel,
+            StorageHintClient::previewColors
     );
     private static final PageSwitchKey SwitchKey = new PageSwitchKey(Tooltip);
+    private static final ItemData Items = ItemData.create(
+            Folder,
+            FabricLoader.getInstance().getModContainer(ModId).orElseThrow().getMetadata().getVersion().getFriendlyString(),
+            StorageHintClient::config,
+            Util.nonCriticalIoPool(),
+            task -> Minecraft.getInstance().execute(task),
+            StorageHintClient::announce
+    );
     /**
      * Highlights chosen items, or {@code null} if no mod is installed to pick them from.
      */
     private static final @Nullable ItemHighlight Highlight = ItemHighlight.isSupported(FabricLoader.getInstance()::isModLoaded)
-            ? new ItemHighlight(Folder.resolve("highlights.json"), StorageHintClient::isInSkyBlock, StorageHintClient::config)
+            ? new ItemHighlight(Folder.resolve("highlights.json"), StorageHintClient::isInSkyBlock, StorageHintClient::config, Items, Tooltip::savedPages)
             : null;
 
     @Override
@@ -98,10 +112,13 @@ public final class StorageHintClient implements ClientModInitializer {
         ClientReceiveMessageEvents.GAME.register(StorageHintClient::readMessage);
         ClientReceiveMessageEvents.GAME_CANCELED.register(StorageHintClient::readMessage);
         SwitchKey.register();
-        if (Highlight != null) Highlight.register();
+        if (Highlight != null) {
+            Highlight.register();
+            ClientTickEvents.END_CLIENT_TICK.register(StorageHintClient::tickItems);
+        }
         ClientTooltipComponentCallback.EVENT.register(component -> component instanceof Preview preview ? preview : null);
         ClientLifecycleEvents.CLIENT_STOPPING.register(StorageHintClient::stop);
-        ClientCommandRegistrationCallback.EVENT.register((dispatcher, _) -> new StorageHintCommand(StorageHintClient::config, StorageHintClient::config, Highlight != null).register(dispatcher));
+        ClientCommandRegistrationCallback.EVENT.register((dispatcher, _) -> new StorageHintCommand(StorageHintClient::config, StorageHintClient::config, Items::updateFromHypixel, Items::reloadViewers, Highlight != null).register(dispatcher));
         ScreenEvents.AFTER_INIT.register((_, screen, _, _) -> watch(screen));
     }
 
@@ -172,6 +189,22 @@ public final class StorageHintClient implements ClientModInitializer {
     }
 
     /**
+     * Returns the SkyBlock items the mod knows, and the tools to update them.
+     * @return the item data
+     */
+    public static ItemData itemData() {
+        return Items;
+    }
+
+    /**
+     * Returns the SkyBlock items the mod knows.
+     * @return the list, which changes after an update
+     */
+    public static SkyBlockItems skyBlockItems() {
+        return Items.list();
+    }
+
+    /**
      * Returns the parts of a screen that this mod draws on, for other mods to keep clear of.
      * @param screen the screen
      * @return the covered parts, if any
@@ -189,6 +222,14 @@ public final class StorageHintClient implements ClientModInitializer {
         if (server == null) return true;
         String host = ServerAddress.parseString(server.ip).getHost().toLowerCase(Locale.ROOT);
         return !host.equals(HypixelHost) && !host.endsWith("." + HypixelHost);
+    }
+
+    private static @Nullable Component switchKeyLabel() {
+        return SwitchKey.label();
+    }
+
+    private static PreviewColors previewColors() {
+        return Highlight == null ? PreviewColors.None : Highlight.previewColors();
     }
 
     private static void listenToHypixel() {
@@ -227,11 +268,28 @@ public final class StorageHintClient implements ClientModInitializer {
     private static void readMessage(Component message, boolean overlay) {
         ClientPacketListener listener = Minecraft.getInstance().getConnection();
         if (overlay || listener == null || notOnHypixel()) return;
+        if (Highlight != null) Items.readMessage(StorageMenus.plain(message));
         UUID previous = Profile.profile();
         if (!Profile.read(StorageMenus.plain(message), config.profileIdPrefix())) return;
         UUID current = Profile.profile();
         if (current != null && !current.equals(previous)) openProfile(listener, current);
         Store.confirmProfile();
+    }
+
+    /**
+     * A question would not be seen behind the settings screen, which may also be about to change the answer.
+     */
+    private static void tickItems(Minecraft client) {
+        if (!(client.gui.screen() instanceof ConfigScreen)) Items.tick(StorageHintClient::isInSkyBlock);
+    }
+
+    /**
+     * The settings screen shows the result itself.
+     */
+    private static void announce(Component text) {
+        Minecraft client = Minecraft.getInstance();
+        if (client.player == null || client.gui.screen() instanceof ConfigScreen) return;
+        client.gui.hud.getChat().addClientSystemMessage(ChatMessages.message(text));
     }
 
     /**

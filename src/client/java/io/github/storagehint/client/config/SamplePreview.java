@@ -1,9 +1,6 @@
 package io.github.storagehint.client.config;
 
-import io.github.storagehint.client.preview.CompactPreview;
-import io.github.storagehint.client.preview.GridPreview;
-import io.github.storagehint.client.preview.Preview;
-import io.github.storagehint.client.preview.RowScroll;
+import io.github.storagehint.client.preview.*;
 import io.github.storagehint.client.storage.PageSnapshot;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.ComponentPath;
@@ -119,8 +116,8 @@ final class SamplePreview extends AbstractWidget {
     private @Nullable Preview preview() {
         if (sample == null) return null;
         StorageHintConfig edited = config.get();
-        if (edited.previewStyle() == PreviewStyle.Grid) return new GridPreview(sample);
-        return new CompactPreview(sample, font, edited, maxHeight - TitleHeight - Padding * 2, scroll.firstRow);
+        if (edited.previewStyle() == PreviewStyle.Grid) return new GridPreview(sample, PreviewColors.None);
+        return new CompactPreview(sample, font, edited, PreviewColors.None, maxHeight - TitleHeight - Padding * 2, scroll.firstRow);
     }
 
     /**

@@ -1,4 +1,4 @@
-{"version":1,"source":"SkyblockAPI/Repo@63804f7d71dde671021acddc3b5223099e0ca8c8","items":[
+{"version":1,"source":"SkyblockAPI/Repo@63804f7d71dde671021acddc3b5223099e0ca8c8","updated":"2026-12-31T16:59:43Z","checksums":{"attributes":"bdc3dcca4bcb39a8d80b602ecd69242b962da828","enchantments":"53da44526c1d0d5b499f780a43fa7ac7d99f7be1","items":"2822b99f8fdc1231a6fb4ca14f1f9c780d8fb56a","pets":"75173735ca78bd337f33543840a1b5de67d61014","potions":"d08e9b67861e81e24293714fa6a36582bcea3380","runes":"9855c6f925c46c4ce038b19005efcf1e3c3e5a82"},"items":[
 {"id":"6_ANNIVERSARY_BARN_SKIN","name":"§66th Anniversary Barn Skin","item":"minecraft:player_head","skin":"185484498537f510f17da60558b0cff50e671a7d239b816bab63e82706736ea8","glint":false,"plain":false},
 {"id":"AATROX_BADPHONE","name":"§9Maddox Badphone","item":"minecraft:player_head","skin":"e040124f22a842966beb55c9e698fe3a2c8b713190c26e03d37f4074bd503031","glint":false,"plain":false},
 {"id":"AATROX_BATPHONE","name":"§aMaddox Batphone","item":"minecraft:player_head","skin":"9336d7cc95cbf6689f5e8c954294ec8d1efc494a4031325bb427bc81d56a484d","glint":false,"plain":false},

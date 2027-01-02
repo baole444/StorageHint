@@ -14,7 +14,6 @@ public interface ItemViewer {
      * The IDs of the supported mods.
      */
     List<String> ModIds = List.of("jei", "roughlyenoughitems");
-
     /**
      * The viewers that are ready to use.
      */
@@ -31,4 +30,16 @@ public interface ItemViewer {
      * @return whether the search box is in use
      */
     boolean isTyping();
+
+    /**
+     * Returns whether the viewer shows other SkyBlock items than the mod knows now.
+     * @return whether {@link #reload()} would change something
+     */
+    boolean isOutdated();
+
+    /**
+     * Shows the SkyBlock items the mod knows now. This is for the game's thread only.
+     * @return whether that was possible, which it is not while the viewer itself is loading
+     */
+    boolean reload();
 }

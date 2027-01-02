@@ -32,10 +32,12 @@ final class HighlightTab extends SettingsTab {
     private final CycleButton<HighlightStyle> style = CycleButton.builder(style -> text("highlight_style." + style.id), HighlightStyle.Steady)
             .withValues(HighlightStyle.values())
             .displayOnlyValue()
-            .create(0, 0, FieldWidth, WidgetHeight, text("highlight_style"), (_, _) -> enableSliders());
+            .create(0, 0, FieldWidth, WidgetHeight, text("highlight_style"), (_, _) -> enableOptions());
     private final StepSlider intensity = new StepSlider("highlight_intensity", HighlightStyle.MinIntensity, HighlightStyle.MaxIntensity, IntensityStep, percent -> text("percent", percent));
     private final StepSlider blinkInterval = interval("blink_interval");
     private final StepSlider pulseInterval = interval("pulse_interval");
+    private final CycleButton<Boolean> previews = toggle("highlight_previews", this::enableOptions);
+    private final CycleButton<Boolean> animateCompact = toggle("animate_compact", () -> {});
     private final CycleButton<Boolean> skyBlockItems = toggle("skyblock_items", () -> {});
     private final Button key;
 
@@ -59,11 +61,13 @@ final class HighlightTab extends SettingsTab {
         addRow("blink_interval", blinkInterval);
         addRow("pulse_interval", pulseInterval);
         if (canHighlight) addSample(new HighlightSample(font, () -> edit(StorageHintConfig.Default), wide ? SampleRows : NarrowSampleRows), wide);
+        addRow("highlight_previews", previews);
+        addRow("animate_compact", animateCompact);
         addRow("highlight_key", key);
         addSection("viewer");
         addRow("skyblock_items", skyBlockItems);
         show(config);
-        if (!canHighlight) List.of(style, intensity, blinkInterval, pulseInterval, key, skyBlockItems).forEach(HighlightTab::disable);
+        if (!canHighlight) List.of(style, intensity, blinkInterval, pulseInterval, previews, animateCompact, key, skyBlockItems).forEach(HighlightTab::disable);
     }
 
     @Override
@@ -72,8 +76,10 @@ final class HighlightTab extends SettingsTab {
         intensity.number(config.highlightIntensity());
         blinkInterval.number(config.blinkInterval());
         pulseInterval.number(config.pulseInterval());
+        previews.setValue(config.highlightPreviews());
+        animateCompact.setValue(config.animateCompact());
         skyBlockItems.setValue(config.skyBlockItems());
-        enableSliders();
+        enableOptions();
     }
 
     @Override
@@ -82,6 +88,8 @@ final class HighlightTab extends SettingsTab {
                 .withHighlightIntensity(intensity.number())
                 .withBlinkInterval(blinkInterval.number())
                 .withPulseInterval(pulseInterval.number())
+                .withHighlightPreviews(previews.getValue())
+                .withAnimateCompact(animateCompact.getValue())
                 .withSkyBlockItems(skyBlockItems.getValue());
     }
 
@@ -95,11 +103,13 @@ final class HighlightTab extends SettingsTab {
         super.doLayout(area);
     }
 
-    private void enableSliders() {
+    private void enableOptions() {
         HighlightStyle chosen = style.getValue();
         intensity.active = canHighlight && chosen != HighlightStyle.Off;
+        previews.active = canHighlight && chosen != HighlightStyle.Off;
         blinkInterval.active = canHighlight && chosen == HighlightStyle.Blink;
         pulseInterval.active = canHighlight && chosen == HighlightStyle.Pulse;
+        animateCompact.active = previews.active && previews.getValue() && chosen != HighlightStyle.Steady;
     }
 
     private static StepSlider interval(String name) {

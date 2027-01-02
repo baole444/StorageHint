@@ -10,6 +10,7 @@ import net.minecraft.client.gui.components.tabs.TabManager;
 import net.minecraft.client.gui.layouts.HeaderAndFooterLayout;
 import net.minecraft.client.gui.layouts.LinearLayout;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
+import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.options.controls.KeyBindsScreen;
 import net.minecraft.client.gui.screens.worldselection.CreateWorldScreen;
@@ -82,7 +83,7 @@ public final class ConfigScreen extends Screen {
         tabs = List.of(
                 new PreviewTab(font, draft, wide),
                 new HighlightTab(font, draft, wide, () -> minecraft.gui.setScreen(new KeyBindsScreen(this, minecraft.options))),
-                new AdvancedTab(font, draft, this::validate)
+                new AdvancedTab(font, draft, this::validate, this::confirmDelete)
         );
         tabBar = addRenderableWidget(MenuTabBar.builder(tabManager, width).addTabs(tabs.toArray(Tab[]::new)).build());
         layout.removeChildren();
@@ -113,6 +114,11 @@ public final class ConfigScreen extends Screen {
     }
 
     @Override
+    public void tick() {
+        tabs.get(openTab()).tick();
+    }
+
+    @Override
     public boolean keyPressed(KeyEvent event) {
         return tabBar.keyPressed(event) || super.keyPressed(event);
     }
@@ -139,6 +145,14 @@ public final class ConfigScreen extends Screen {
     @Override
     public void onClose() {
         minecraft.gui.setScreen(parent);
+        StorageHintClient.itemData().remindReload();
+    }
+
+    private void confirmDelete() {
+        minecraft.gui.setScreen(new ConfirmScreen(confirmed -> {
+            if (confirmed) StorageHintClient.itemData().deleteDownloads();
+            minecraft.gui.setScreen(this);
+        }, SettingsTab.text("delete_items.title"), SettingsTab.text("delete_items.message")));
     }
 
     private void arrange() {

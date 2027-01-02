@@ -118,8 +118,18 @@ public final class HighlightList {
      * @return the entry, or {@code null} if there is none
      */
     public @Nullable HighlightEntry find(String id, ItemStack stack) {
+        return find(id, minecraftId(stack));
+    }
+
+    /**
+     * Finds the entry that an item matches.
+     * @param id the item's SkyBlock ID, which counts first
+     * @param minecraftId the ID of the Minecraft item it is made of
+     * @return the entry, or {@code null} if there is none
+     */
+    @Nullable HighlightEntry find(String id, String minecraftId) {
         HighlightEntry exact = entries.get(id);
-        return exact == null ? entries.get(minecraftId(stack)) : exact;
+        return exact == null ? entries.get(minecraftId) : exact;
     }
 
     /**

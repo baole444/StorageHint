@@ -14,10 +14,11 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.Reader;
 import java.nio.charset.StandardCharsets;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.time.Instant;
+import java.time.format.DateTimeParseException;
+import java.util.*;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * A list of SkyBlock items.
@@ -35,16 +36,28 @@ public final class SkyBlockItems {
      * The items, in the order they are listed.
      */
     public final List<SkyBlockItem> items;
+    /**
+     * When the items were up to date, or {@link Instant#EPOCH} if that is unknown.
+     */
+    public final Instant updated;
 
+    /**
+     * The checksums of the files the list was made from, by the name of the file. Empty if they are unknown.
+     */
+    final Map<String, String> checksums;
+
+    private final Set<String> ids = new HashSet<>();
     private final Map<String, String> shards = new HashMap<>();
 
     /**
      * The layout of the file.
      * @param version the version of the layout
      * @param source where the items come from
+     * @param updated when the items were up to date
+     * @param checksums the checksums of the files the list was made from
      * @param items the items
      */
-    private record Content(int version, String source, List<SkyBlockItem> items) {}
+    private record Content(int version, String source, @Nullable String updated, @Nullable Map<String, String> checksums, @Nullable List<SkyBlockItem> items) {}
 
     /**
      * Reads the bundled list when it is first needed.
@@ -68,8 +81,21 @@ public final class SkyBlockItems {
      * @param items the items
      */
     public SkyBlockItems(List<SkyBlockItem> items) {
+        this(items, Instant.EPOCH, Map.of());
+    }
+
+    /**
+     * Creates a list.
+     * @param items the items
+     * @param updated when the items were up to date
+     * @param checksums the checksums of the files the list was made from, by the name of the file
+     */
+    public SkyBlockItems(List<SkyBlockItem> items, Instant updated, Map<String, String> checksums) {
         this.items = List.copyOf(items);
+        this.updated = updated;
+        this.checksums = Map.copyOf(checksums);
         for (SkyBlockItem item : items) {
+            ids.add(item.id());
             if (item.id().startsWith(SkyBlockId.Shard + "_")) shards.put(SkyBlockItem.formatted(item.name()).getString(), item.id());
         }
     }
@@ -88,12 +114,15 @@ public final class SkyBlockItems {
      * @return the list
      * @throws IOException if the content is not a list of items in a known layout
      */
+    @SuppressWarnings("ConstantValue") // Gson can return null for the content and for an item.
     public static SkyBlockItems read(Reader file) throws IOException {
         try {
             Content content = Json.fromJson(file, Content.class);
             if (content == null || content.version != FormatVersion || content.items == null) throw new IOException("Unknown layout of the SkyBlock item list");
-            return new SkyBlockItems(content.items);
-        } catch (JsonParseException e) {
+            if (!content.items.stream().allMatch(item -> item != null && item.isComplete())) throw new IOException("Incomplete item in the SkyBlock item list");
+            Instant updated = content.updated == null ? Instant.EPOCH : Instant.parse(content.updated);
+            return new SkyBlockItems(content.items, updated, content.checksums == null ? Map.of() : content.checksums);
+        } catch (JsonParseException | DateTimeParseException | NullPointerException e) {
             throw new IOException("Invalid SkyBlock item list", e);
         }
     }
@@ -106,9 +135,28 @@ public final class SkyBlockItems {
     public String write(String source) {
         return items.stream().map(Json::toJson).collect(Collectors.joining(
                 ",\n",
-                "{\"version\":" + FormatVersion + ",\"source\":" + Json.toJson(source) + ",\"items\":[\n",
+                "{\"version\":" + FormatVersion + ",\"source\":" + Json.toJson(source) + ",\"updated\":\"" + updated + "\",\"checksums\":" + Json.toJson(new TreeMap<>(checksums)) + ",\"items\":[\n",
                 "\n]}\n"
         ));
+    }
+
+    /**
+     * Returns whether an item is in this list.
+     * @param id the SkyBlock ID of the item
+     * @return whether the list has it
+     */
+    public boolean contains(String id) {
+        return ids.contains(id);
+    }
+
+    /**
+     * Adds the items that this list does not have yet.
+     * @param more the items to add
+     * @return the longer list, with everything else unchanged
+     */
+    SkyBlockItems with(List<SkyBlockItem> more) {
+        List<SkyBlockItem> all = Stream.concat(items.stream(), more.stream().filter(item -> !contains(item.id()))).toList();
+        return new SkyBlockItems(all, updated, checksums);
     }
 
     /**

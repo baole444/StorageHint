@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -34,7 +35,7 @@ class PickerLayoutTest {
     @DisplayName("Picker is beside the panel if there is room")
     void beside() {
         Area container = Containers.getFirst();
-        PanelLayout panel = PanelLayout.of(container, 480, true, 9, 0);
+        PanelLayout panel = Objects.requireNonNull(PanelLayout.of(container, 480, true, 9, 0));
         PickerLayout picker = PickerLayout.of(panel, 2, container.x() - 4, 480);
 
         assertTrue(picker.area().x() >= panel.area().right());
@@ -71,7 +72,7 @@ class PickerLayoutTest {
         for (int i = 0; i < Containers.size(); i++) {
             Area container = Containers.get(i);
             int screenHeight = ScreenHeights.get(i);
-            PanelLayout panel = PanelLayout.of(container, screenHeight, true, 64, 0);
+            PanelLayout panel = Objects.requireNonNull(PanelLayout.of(container, screenHeight, true, 64, 0));
             for (int row = 0; row < panel.shown(); row++) check.run(PickerLayout.of(panel, row, container.x() - 4, screenHeight), container, screenHeight, panel, row);
         }
     }

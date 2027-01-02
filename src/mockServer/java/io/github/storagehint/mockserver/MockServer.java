@@ -68,6 +68,10 @@ public final class MockServer implements DedicatedServerModInitializer {
                 MockMenus.openSkyBlockMenu(context.getSource().getPlayerOrException());
                 return 1;
             }));
+            dispatcher.register(Commands.literal("patchnotes").executes(context -> {
+                MockMenus.openPatchNotes(context.getSource().getPlayerOrException());
+                return 1;
+            }));
             dispatcher.register(Commands.literal("switch").executes(context -> {
                 moves.start(context.getSource().getPlayerOrException());
                 return 1;

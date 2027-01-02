@@ -1,10 +1,9 @@
 package io.github.storagehint.itemlist;
 
-import com.google.gson.Gson;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonParser;
-import com.google.gson.reflect.TypeToken;
 import io.github.storagehint.client.highlight.ItemListConverter;
+import io.github.storagehint.client.highlight.ItemRepository;
 import io.github.storagehint.client.highlight.SkyBlockItem;
 import io.github.storagehint.client.highlight.SkyBlockItems;
 import net.minecraft.SharedConstants;
@@ -20,6 +19,7 @@ import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 
@@ -29,8 +29,10 @@ import java.util.Map;
  */
 public final class ItemListBuilder {
     private static final String Repository = "SkyblockAPI/Repo";
-    private static final String Address = "https://raw.githubusercontent.com/" + Repository + "/%s/cloudflare/1_21_5/%s.min.json";
-    private static final String Translations = "/assets/minecraft/lang/en_us.json";
+    private static final String Folder = "1_21_5";
+    private static final String File = "https://raw.githubusercontent.com/" + Repository + "/%s/cloudflare/" + Folder + "/%s.min.json";
+    private static final String Checksums = "https://raw.githubusercontent.com/" + Repository + "/%s/cloudflare/shas.json";
+    private static final String Commit = "https://api.github.com/repos/" + Repository + "/commits/%s";
 
     private ItemListBuilder() {}
 
@@ -40,27 +42,21 @@ public final class ItemListBuilder {
         SharedConstants.tryDetectVersion();
         Bootstrap.bootStrap();
 
-        SkyBlockItems list = new ItemListConverter(translations()).convert(file -> download(commit, file));
-        List<String> unknown = list.items.stream().map(SkyBlockItem::item).distinct().filter(item -> !BuiltInRegistries.ITEM.containsKey(Identifier.parse(item))).toList();
+        List<SkyBlockItem> items = new ItemListConverter().convert(file -> download(String.format(File, commit, file)));
+        List<String> unknown = items.stream().map(SkyBlockItem::item).distinct().filter(item -> !BuiltInRegistries.ITEM.containsKey(Identifier.parse(item))).toList();
         if (!unknown.isEmpty()) throw new IllegalStateException("This version of Minecraft does not have " + unknown);
 
-        Files.writeString(target, list.write(Repository + "@" + commit));
-        Bootstrap.realStdoutPrintln("Wrote " + list.items.size() + " items to " + target);
+        Instant updated = Instant.parse(download(String.format(Commit, commit)).getAsJsonObject().getAsJsonObject("commit").getAsJsonObject("committer").get("date").getAsString());
+        Map<String, String> checksums = ItemRepository.read(download(String.format(Checksums, commit)).getAsJsonObject().getAsJsonObject(Folder));
+        Files.writeString(target, new SkyBlockItems(items, updated, checksums).write(Repository + "@" + commit));
+        Bootstrap.realStdoutPrintln("Wrote " + items.size() + " items to " + target);
     }
 
-    private static JsonElement download(String commit, String file) {
-        URI address = URI.create(String.format(Address, commit, file));
-        try (InputStream content = address.toURL().openStream()) {
+    private static JsonElement download(String address) {
+        try (InputStream content = URI.create(address).toURL().openStream()) {
             return JsonParser.parseReader(new InputStreamReader(content, StandardCharsets.UTF_8));
         } catch (IOException e) {
             throw new UncheckedIOException("Could not download " + address, e);
-        }
-    }
-
-    private static Map<String, String> translations() throws IOException {
-        try (InputStream file = Bootstrap.class.getResourceAsStream(Translations)) {
-            if (file == null) throw new IOException("Missing " + Translations);
-            return new Gson().fromJson(new InputStreamReader(file, StandardCharsets.UTF_8), new TypeToken<>() {});
         }
     }
 }

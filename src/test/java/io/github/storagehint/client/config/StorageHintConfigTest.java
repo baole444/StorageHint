@@ -3,6 +3,7 @@ package io.github.storagehint.client.config;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import io.github.storagehint.client.highlight.HighlightStyle;
+import io.github.storagehint.client.highlight.HypixelRequests;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -22,7 +23,7 @@ class StorageHintConfigTest {
     @Test
     @DisplayName("Config survives saving and loading")
     void roundTrip() throws IOException {
-        StorageHintConfig config = new StorageHintConfig(PreviewStyle.Compact, true, true, HighlightStyle.Pulse, 30, 700, 4000, false, "Vault", "Menu", "EC {page}", "BP {page}", "Rift", "ID:", "SB*");
+        StorageHintConfig config = new StorageHintConfig(PreviewStyle.Compact, true, true, HighlightStyle.Pulse, 30, 700, 4000, false, true, false, HypixelRequests.Off, true, "http://example.com/items", true, "Vault", "Menu", "EC {page}", "BP {page}", "Rift", "ID:", "SB*", "Notes*", "Version");
         Path file = folder.resolve("new/config.json");
         config.save(file);
 
@@ -39,13 +40,27 @@ class StorageHintConfigTest {
     @DisplayName("Invalid config values fall back to defaults")
     void invalidValues() throws IOException {
         Path file = folder.resolve("config.json");
-        Files.writeString(file, "{\"previewStyle\":\"Unknown\",\"highlightStyle\":\"Unknown\",\"viewAll\":true,\"skyBlockMenuTitle\":\" \",\"enderChestTitle\":\"no page\",\"riftStorageTitle\":\"Rift {page}\",\"profileIdPrefix\":\"\",\"sidebarTitle\":\"*a*a*a*a*\"}");
+        Files.writeString(file, "{\"previewStyle\":\"Unknown\",\"highlightStyle\":\"Unknown\",\"viewAll\":true,\"skyBlockMenuTitle\":\" \",\"enderChestTitle\":\"no page\",\"riftStorageTitle\":\"Rift {page}\",\"profileIdPrefix\":\"\",\"sidebarTitle\":\"*a*a*a*a*\",\"patchNotesTitle\":\"\",\"hypixelRequests\":\"Unknown\",\"itemRepository\":\"http://example.com\",\"versionPrefix\":\" \"}");
 
         StorageHintConfig d = StorageHintConfig.Default;
         assertEquals(
-                new StorageHintConfig(d.previewStyle(), true, d.itemNames(), d.highlightStyle(), d.highlightIntensity(), d.blinkInterval(), d.pulseInterval(), d.skyBlockItems(), d.storageTitle(), d.skyBlockMenuTitle(), d.enderChestTitle(), d.backpackTitle(), d.riftStorageTitle(), d.profileIdPrefix(), d.sidebarTitle()),
+                new StorageHintConfig(d.previewStyle(), true, d.itemNames(), d.highlightStyle(), d.highlightIntensity(), d.blinkInterval(), d.pulseInterval(), d.highlightPreviews(), d.animateCompact(), d.skyBlockItems(), d.hypixelRequests(), d.autoReload(), d.itemRepository(), d.allowHttp(), d.storageTitle(), d.skyBlockMenuTitle(), d.enderChestTitle(), d.backpackTitle(), d.riftStorageTitle(), d.profileIdPrefix(), d.sidebarTitle(), d.patchNotesTitle(), d.versionPrefix()),
                 StorageHintConfig.load(file)
         );
+    }
+
+    @Test
+    @DisplayName("HTTP address is only kept if it is allowed")
+    void httpAddress() throws IOException {
+        Path file = folder.resolve("config.json");
+        String address = "\"itemRepository\":\"http://example.com/items\"";
+        for (String refused : List.of("{" + address + "}", "{" + address + ",\"allowHttp\":false}")) {
+            Files.writeString(file, refused);
+            assertEquals(StorageHintConfig.Default, StorageHintConfig.load(file), refused);
+        }
+
+        Files.writeString(file, "{" + address + ",\"allowHttp\":true}");
+        assertEquals("http://example.com/items", StorageHintConfig.load(file).itemRepository());
     }
 
     @Test
@@ -115,6 +130,20 @@ class StorageHintConfigTest {
         StorageHintConfig pulse = config.withHighlightStyle(HighlightStyle.Pulse);
         assertEquals(0.1, pulse.highlightOpacity(0), 1e-9);
         assertEquals(0.4, pulse.highlightOpacity(300), 1e-9);
+    }
+
+    @Test
+    @DisplayName("Compact highlights only animate if chosen")
+    void previewOpacity() {
+        StorageHintConfig grid = StorageHintConfig.Default.withHighlightIntensity(40).withBlinkInterval(2000).withPulseInterval(600);
+        StorageHintConfig compact = grid.withPreviewStyle(PreviewStyle.Compact);
+        for (HighlightStyle style : HighlightStyle.values()) {
+            for (long time = 0; time < 2000; time += 50) {
+                assertEquals(style == HighlightStyle.Off ? 0 : 0.4, compact.withHighlightStyle(style).previewOpacity(time), 1e-9);
+                assertEquals(grid.withHighlightStyle(style).highlightOpacity(time), grid.withHighlightStyle(style).previewOpacity(time), 1e-9);
+                assertEquals(grid.withHighlightStyle(style).highlightOpacity(time), compact.withHighlightStyle(style).withAnimateCompact(true).previewOpacity(time), 1e-9);
+            }
+        }
     }
 
     @Test

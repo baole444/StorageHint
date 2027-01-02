@@ -76,13 +76,22 @@ public final class StorageMenus {
     }
 
     /**
+     * Tests for the menu that holds the Rift Storage entry.
+     * @param screen the screen
+     * @return whether the screen is the SkyBlock Menu
+     */
+    public boolean isSkyBlockMenu(Screen screen) {
+        return isMenu(screen, skyBlockMenu);
+    }
+
+    /**
      * Tests for the entry of the SkyBlock Menu that opens Rift Storage.
      * @param screen the screen
      * @param shown an item in the screen
      * @return whether the item is that entry
      */
     public boolean isRiftStorage(Screen screen, ItemStack shown) {
-        return isMenu(screen, skyBlockMenu) && riftStorage.matches(plain(shown.getHoverName()));
+        return isSkyBlockMenu(screen) && riftStorage.matches(plain(shown.getHoverName()));
     }
 
     /**

@@ -49,9 +49,18 @@ public record SkyBlockItem(
     private static final String TextureAddress = "https://textures.minecraft.net/texture/";
 
     /**
-     * Creates an item stack that looks like this item and carries its SkyBlock ID. Paper stands in for a Minecraft item
-     * that this version of the game does not have.
-     * @param hasModel tests whether an item model is loaded; one that is not loaded is left out
+     * Returns whether this item can be made into a stack. One read from a file may miss a part.
+     */
+    @SuppressWarnings("ConstantValue") // Gson leaves a missing part null.
+    boolean isComplete() {
+        return id != null && name != null && item != null && Identifier.tryParse(item) != null;
+    }
+
+    /**
+     * Creates an item stack that looks like this item and carries its SkyBlock ID.
+     * <p>
+     * Paper stands in for a Minecraft item that this version of the game does not have.
+     * @param hasModel tests whether an item model is loaded, one that is not loaded is left out
      * @return a single one of the item
      */
     public ItemStack createStack(Predicate<Identifier> hasModel) {

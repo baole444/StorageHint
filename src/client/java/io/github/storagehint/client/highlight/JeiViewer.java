@@ -16,14 +16,22 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import org.jspecify.annotations.Nullable;
 
-import java.util.Collection;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * Picks items from Just Enough Items, and adds the SkyBlock items to it. Only that mod uses this class.
  */
 public final class JeiViewer implements IModPlugin, ItemViewer {
+    /**
+     * Names the items without a SkyBlock ID. An item that JEI cannot tell from others of its kind would hide all of them
+     * with it.
+     */
+    private static final String NoId = "";
+
     private @Nullable IJeiGuiRuntime gui;
+    private @Nullable IIngredientManager manager;
+    private ViewerItems items = new ViewerItems();
 
     @Override
     public Identifier getPluginUid() {
@@ -31,19 +39,18 @@ public final class JeiViewer implements IModPlugin, ItemViewer {
     }
 
     /**
-     * Without this, all SkyBlock items made of the same Minecraft item would count as one.
+     * Without this, all SkyBlock items made of the same Minecraft item would count as one. Items added later can be made of
+     * any.
      */
     @Override
     public void registerItemSubtypes(ISubtypeRegistration registration) {
-        if (ViewerItems.isOff()) return;
-        SkyBlockItems list = SkyBlockItems.bundled();
-        list.items.stream().map(SkyBlockItem::item).distinct().map(Identifier::parse).flatMap(item -> BuiltInRegistries.ITEM.getOptional(item).stream())
-                .forEach(item -> registration.registerSubtypeInterpreter(item, (stack, _) -> list.id(stack)));
+        if (StorageHintClient.notOnHypixel()) return;
+        BuiltInRegistries.ITEM.forEach(item -> registration.registerSubtypeInterpreter(item, (stack, _) -> Objects.requireNonNullElse(StorageHintClient.skyBlockItems().id(stack), NoId)));
     }
 
     @Override
     public void registerGuiHandlers(IGuiHandlerRegistration registration) {
-        registration.addGuiContainerHandler(ContainerScreen.class, new IGuiContainerHandler<ContainerScreen>() {
+        registration.addGuiContainerHandler(ContainerScreen.class, new IGuiContainerHandler<>() {
             @Override
             public List<Rect2i> getGuiExtraAreas(ContainerScreen screen) {
                 return StorageHintClient.covered(screen);
@@ -57,20 +64,17 @@ public final class JeiViewer implements IModPlugin, ItemViewer {
     @Override
     public void onRuntimeAvailable(IJeiRuntime runtime) {
         gui = runtime.getGuiRuntime();
+        manager = runtime.getIngredientManager();
+        items = new ViewerItems();
+        reload();
         Active.add(this);
-        if (ViewerItems.isOff()) return;
-        IIngredientManager items = runtime.getIngredientManager();
-        Collection<ItemStack> listed = items.getAllItemStacks();
-        List<ItemStack> missing = ViewerItems.missing(listed.stream());
-        List<ItemStack> twins = listed.stream().filter(ViewerItems.twins()).toList();
-        if (!missing.isEmpty()) items.addIngredientsAtRuntime(VanillaTypes.ITEM_STACK, missing);
-        if (!twins.isEmpty()) items.removeIngredientsAtRuntime(VanillaTypes.ITEM_STACK, twins);
     }
 
     @Override
     public void onRuntimeUnavailable() {
         Active.remove(this);
         gui = null;
+        manager = null;
     }
 
     @Override
@@ -83,5 +87,19 @@ public final class JeiViewer implements IModPlugin, ItemViewer {
     @Override
     public boolean isTyping() {
         return gui != null && gui.getIngredientListOverlay().hasKeyboardFocus();
+    }
+
+    @Override
+    public boolean isOutdated() {
+        return items.isOutdated();
+    }
+
+    @Override
+    public boolean reload() {
+        if (manager == null) return false;
+        ViewerItems.Change change = items.update(manager.getAllItemStacks());
+        if (!change.removed().isEmpty()) manager.removeIngredientsAtRuntime(VanillaTypes.ITEM_STACK, change.removed());
+        if (!change.added().isEmpty()) manager.addIngredientsAtRuntime(VanillaTypes.ITEM_STACK, change.added());
+        return true;
     }
 }

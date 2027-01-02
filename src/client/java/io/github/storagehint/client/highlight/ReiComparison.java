@@ -1,5 +1,6 @@
 package io.github.storagehint.client.highlight;
 
+import io.github.storagehint.client.StorageHintClient;
 import me.shedaniel.rei.api.common.entry.comparison.ItemComparatorRegistry;
 import me.shedaniel.rei.api.common.plugins.REICommonPlugin;
 
@@ -11,8 +12,7 @@ import java.util.Objects;
 public final class ReiComparison implements REICommonPlugin {
     @Override
     public void registerItemComparators(ItemComparatorRegistry registry) {
-        if (ViewerItems.isOff()) return;
-        SkyBlockItems list = SkyBlockItems.bundled();
-        registry.registerGlobal((_, stack) -> Objects.hashCode(list.id(stack)));
+        if (StorageHintClient.notOnHypixel()) return;
+        registry.registerGlobal((_, stack) -> Objects.hashCode(StorageHintClient.skyBlockItems().id(stack)));
     }
 }

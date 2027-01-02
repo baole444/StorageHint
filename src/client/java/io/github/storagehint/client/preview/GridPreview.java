@@ -10,8 +10,10 @@ import net.minecraft.world.item.ItemStack;
 /**
  * Draws every slot of a page, laid out as in the real page.
  * @param snapshot the page contents
+ * @param colors tells which items are highlighted
  */
-public record GridPreview(PageSnapshot snapshot) implements Preview {
+public record GridPreview(PageSnapshot snapshot, PreviewColors colors) implements Preview {
+    private static final int ItemSize = 16;
     private static final Identifier SlotSprite = Identifier.withDefaultNamespace("container/slot");
 
     @Override
@@ -33,6 +35,7 @@ public record GridPreview(PageSnapshot snapshot) implements Preview {
             graphics.blitSprite(RenderPipelines.GUI_TEXTURED, SlotSprite, slotX, slotY, SlotSize, SlotSize);
             graphics.item(stack, slotX + 1, slotY + 1);
             graphics.itemDecorations(font, stack, slotX + 1, slotY + 1);
+            if (!stack.isEmpty()) graphics.fill(slotX + 1, slotY + 1, slotX + 1 + ItemSize, slotY + 1 + ItemSize, colors.of(stack));
         }
     }
 }
